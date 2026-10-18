@@ -720,7 +720,16 @@ class Terminal {
             });
 
             this.close = () => {
-                this.tty.kill();
+                if (isWsl) {
+                    try {
+                        this.tty.write("\x03\x04exit\r");
+                    } catch (_) {}
+                }
+                setTimeout(() => {
+                    try {
+                        this.tty.kill();
+                    } catch (_) {}
+                }, 100);
                 this._closed = true;
             };
         } else {

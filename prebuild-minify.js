@@ -25,14 +25,17 @@ async function recursiveMinify(dirPath) {
     catch(e) { return; }
     if (files.length > 0) {
         for (let i = 0; i < files.length; i++) {
+            if (files[i] === "node_modules") continue;
             let filePath = dirPath + '/' + files[i];
             if (fs.statSync(filePath).isFile()) {
 
                 // Do not process grid.json because it's heavy and pre-minified, and themes and keyboard files to leave them in a human-readable state
-                if (filePath.endsWith(".json") && !filePath.endsWith("icons.json")) return;
+                if (filePath.endsWith(".json") && !filePath.endsWith("icons.json")) continue;
                 // See #446
-                if (filePath.endsWith("file-icons-match.js")) return;
-                await stdout.write(filePath.slice(filePath.indexOf('prebuild-src/')+13)+'...');
+                if (filePath.endsWith("file-icons-match.js")) continue;
+                const idx = filePath.indexOf("prebuild-src");
+                const relPath = idx !== -1 ? filePath.slice(idx + 13) : filePath;
+                await stdout.write(relPath + '...');
 
                 switch (filePath.split(".").pop()) {
                     case "js":
