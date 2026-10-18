@@ -61,10 +61,21 @@ const innerFontsDir = path.join(__dirname, "assets/fonts");
 if (process.env.http_proxy) delete process.env.http_proxy;
 if (process.env.https_proxy) delete process.env.https_proxy;
 
-// Bypass GPU acceleration blocklist, trading a bit of stability for a great deal of performance, mostly on Linux
-app.commandLine.appendSwitch("ignore-gpu-blocklist");
-app.commandLine.appendSwitch("enable-gpu-rasterization");
-app.commandLine.appendSwitch("enable-video-decode");
+// Only bypass GPU acceleration blocklist on Linux where X11/Mesa requires it
+if (process.platform === "linux") {
+    app.commandLine.appendSwitch("ignore-gpu-blocklist");
+    app.commandLine.appendSwitch("enable-gpu-rasterization");
+    app.commandLine.appendSwitch("enable-video-decode");
+}
+
+// Support explicit software rendering fallback for systems with driver/overlay issues
+if (process.argv.includes("--disable-gpu")) {
+    app.disableHardwareAcceleration();
+}
+
+app.on("gpu-process-crashed", (event, killed) => {
+    signale.warn("Chromium GPU process crashed; fallen back to software rendering.");
+});
 
 // Fix userData folder not setup on Windows
 try {
@@ -121,7 +132,7 @@ if (!fs.existsSync(shortcutsFile)) {
         { type: "app", trigger: "Ctrl+Shift+L", action: "FS_LIST_VIEW", enabled: true },
         { type: "app", trigger: "Ctrl+Shift+H", action: "FS_DOTFILES", enabled: true },
         { type: "app", trigger: "Ctrl+Shift+P", action: "KB_PASSMODE", enabled: true },
-        { type: "app", trigger: "Ctrl+Shift+I", action: "DEV_DEBUG", enabled: false },
+        { type: "app", trigger: "Ctrl+Shift+I", action: "DEV_DEBUG", enabled: true },
         { type: "app", trigger: "Ctrl+Shift+F5", action: "DEV_RELOAD", enabled: true },
         { type: "shell", trigger: "Ctrl+Shift+Alt+Space", action: "neofetch", linebreak: true, enabled: false }
     ], "", 4));
@@ -220,6 +231,9 @@ function createWindow(settings) {
     }));
 
     signale.complete("Frontend window created!");
+    if (process.argv.includes("--debug")) {
+        win.webContents.openDevTools();
+    }
     win.show();
     if (!settings.allowWindowed) {
         win.setResizable(false);

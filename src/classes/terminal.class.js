@@ -236,7 +236,15 @@ class Terminal {
             let fitAddon = new FitAddon();
             this.term.loadAddon(fitAddon);
             this.term.open(document.getElementById(opts.parentId));
-            this.term.loadAddon(new WebglAddon());
+            try {
+                const webglAddon = new WebglAddon();
+                webglAddon.onContextLoss(() => {
+                    webglAddon.dispose();
+                });
+                this.term.loadAddon(webglAddon);
+            } catch (e) {
+                console.warn("WebGL terminal renderer unavailable, falling back to standard canvas:", e.message);
+            }
             let ligaturesAddon = new LigaturesAddon();
             this.term.loadAddon(ligaturesAddon);
             this.term.attachCustomKeyEventHandler(e => {

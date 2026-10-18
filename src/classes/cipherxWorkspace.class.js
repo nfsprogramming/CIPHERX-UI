@@ -7,7 +7,14 @@
  * Adheres strictly to non-root execution and real registry truth.
  */
 
-const { cipherx } = require("../cipherx.js");
+function getCipherx() {
+    if (typeof window !== "undefined" && window.cipherx) return window.cipherx;
+    try {
+        return require("./cipherx.js").cipherx;
+    } catch(e) {
+        return require("../cipherx.js").cipherx;
+    }
+}
 
 class CipherxWorkspace {
     constructor() {
@@ -126,10 +133,10 @@ class CipherxWorkspace {
         try {
             // Load real CIPHERX status, tools, and compatibility
             const [status, toolsCatalog, compatData, doctor] = await Promise.all([
-                cipherx.getStatus().catch(() => null),
-                cipherx.listTools().catch(() => ({ tools: [], total: 0 })),
-                cipherx.getCompatibility("all").catch(() => null),
-                cipherx.getDoctor().catch(() => null)
+                getCipherx().getStatus().catch(() => null),
+                getCipherx().listTools().catch(() => ({ tools: [], total: 0 })),
+                getCipherx().getCompatibility("all").catch(() => null),
+                getCipherx().getDoctor().catch(() => null)
             ]);
 
             this.statusData = status;
@@ -279,7 +286,7 @@ class CipherxWorkspace {
         // Fetch deep metadata
         let info = null;
         try {
-            info = await cipherx.getToolInfo(tool.id);
+            info = await getCipherx().getToolInfo(tool.id);
         } catch (_) {
             info = tool;
         }
@@ -353,7 +360,7 @@ class CipherxWorkspace {
         previewEl.innerHTML = `<div style="margin-top: 1vh; color: #888;">Generating dry-run plan from CIPHERX installer engine...</div>`;
 
         try {
-            const planRes = await cipherx.getInstallationPlan(toolId);
+            const planRes = await getCipherx().getInstallationPlan(toolId);
             if (planRes && planRes.plan) {
                 const actions = planRes.plan.actions.map(a => `<li>${a}</li>`).join("");
                 previewEl.innerHTML = `

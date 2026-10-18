@@ -2,7 +2,13 @@ class Keyboard {
     constructor(opts) {
         if (!opts.layout || !opts.container) throw "Missing options";
 
-        const layout = JSON.parse(require("fs").readFileSync(opts.layout, {encoding: "utf-8"}));
+        let layout;
+        try {
+            layout = JSON.parse(require("fs").readFileSync(opts.layout, {encoding: "utf-8"}));
+        } catch(e) {
+            const fallbackPath = require("path").join(__dirname, "../assets/kb_layouts/en-US.json");
+            layout = JSON.parse(require("fs").readFileSync(fallbackPath, {encoding: "utf-8"}));
+        }
         this.ctrlseq = ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""];
         this.container = document.getElementById(opts.container);
 

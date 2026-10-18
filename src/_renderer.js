@@ -31,7 +31,17 @@ window._delay = ms => {
 
 // Initiate basic error handling
 window.onerror = (msg, path, line, col, error) => {
-    document.getElementById("boot_screen").innerHTML += `${error} :  ${msg}<br/>==> at ${path}  ${line}:${col}`;
+    let bootScreen = document.getElementById("boot_screen");
+    if (bootScreen) {
+        bootScreen.style.color = "#00d4d4";
+        bootScreen.style.background = "#090c10";
+        bootScreen.style.padding = "20px";
+        bootScreen.style.fontFamily = "monospace";
+        bootScreen.style.zIndex = "9999999";
+        bootScreen.innerHTML += `<div style="color: #ff5555; margin-bottom: 8px;"><b>BOOT ERROR:</b> ${error || msg}</div><div style="color: #888;">at ${path}:${line}:${col}</div>`;
+    }
+    console.error(error || msg, `at ${path}:${line}:${col}`);
+    try { ipc.send("log", "error", `${error || msg} at ${path}:${line}:${col}`); } catch(_) {}
 };
 
 const path = require("path");
@@ -41,8 +51,8 @@ const remote = require("@electron/remote");
 const ipc = electron.ipcRenderer;
 const identity = require("./identity.config.js");
 window.wsl = require("./wsl.js");
-const { cipherx } = require("./cipherx.js");
-window.cipherx = cipherx;
+const _cipherxModule = require("./cipherx.js");
+window.cipherx = _cipherxModule.cipherx;
 
 const settingsDir = remote.app.getPath("userData");
 const themesDir = path.join(settingsDir, "themes");
@@ -52,10 +62,76 @@ const settingsFile = path.join(settingsDir, "settings.json");
 const shortcutsFile = path.join(settingsDir, "shortcuts.json");
 const lastWindowStateFile = path.join(settingsDir, "lastWindowState.json");
 
-// Load config
-window.settings = require(settingsFile);
-window.shortcuts = require(shortcutsFile);
-window.lastWindowState = require(lastWindowStateFile);
+// Load config with fallback defaults
+let settingsData = {};
+try {
+    if (fs.existsSync(settingsFile)) {
+        settingsData = JSON.parse(fs.readFileSync(settingsFile, "utf8"));
+    } else {
+        const fallbackPath = path.join(remote.app.getPath("appData"), "CIPHERX", "settings.json");
+        if (fs.existsSync(fallbackPath)) {
+            settingsData = JSON.parse(fs.readFileSync(fallbackPath, "utf8"));
+        }
+    }
+} catch(e) {
+    console.warn("Could not read settings.json:", e.message);
+}
+
+window.settings = Object.assign({
+    shell: (process.platform === "win32") ? "powershell.exe" : "bash",
+    shellArgs: '',
+    useWsl: false,
+    wslDistro: "Ubuntu",
+    cwd: settingsDir,
+    keyboard: "en-US",
+    theme: "cipherx",
+    termFontSize: 15,
+    audio: true,
+    audioVolume: 1.0,
+    disableFeedbackAudio: false,
+    clockHours: 24,
+    pingAddr: "1.1.1.1",
+    port: 3000,
+    nointro: false,
+    nocursor: false,
+    forceFullscreen: true,
+    allowWindowed: false,
+    reducedMotion: false,
+    cipherxPath: "",
+    termStartupBanner: true,
+    clipboardShortcutMode: "modern",
+    excludeThreadsFromToplist: true,
+    hideDotfiles: false,
+    fsListView: false,
+    experimentalGlobeFeatures: false,
+    experimentalFeatures: false
+}, settingsData);
+
+let shortcutsData = [];
+try {
+    if (fs.existsSync(shortcutsFile)) {
+        shortcutsData = JSON.parse(fs.readFileSync(shortcutsFile, "utf8"));
+    } else {
+        const fallbackShortcuts = path.join(remote.app.getPath("appData"), "CIPHERX", "shortcuts.json");
+        if (fs.existsSync(fallbackShortcuts)) {
+            shortcutsData = JSON.parse(fs.readFileSync(fallbackShortcuts, "utf8"));
+        }
+    }
+} catch(e) {}
+window.shortcuts = shortcutsData;
+
+let lastWindowStateData = { useFullscreen: true };
+try {
+    if (fs.existsSync(lastWindowStateFile)) {
+        lastWindowStateData = JSON.parse(fs.readFileSync(lastWindowStateFile, "utf8"));
+    } else {
+        const fallbackState = path.join(remote.app.getPath("appData"), "CIPHERX", "lastWindowState.json");
+        if (fs.existsSync(fallbackState)) {
+            lastWindowStateData = JSON.parse(fs.readFileSync(fallbackState, "utf8"));
+        }
+    }
+} catch(e) {}
+window.lastWindowState = lastWindowStateData;
 
 // Load CLI parameters
 if (remote.process.argv.includes("--nointro")) {
@@ -63,35 +139,26 @@ if (remote.process.argv.includes("--nointro")) {
 } else {
     window.settings.nointroOverride = false;
 }
-if (electron.remote.process.argv.includes("--nocursor")) {
+if (remote.process.argv.includes("--nocursor")) {
     window.settings.nocursorOverride = true;
 } else {
     window.settings.nocursorOverride = false;
 }
 
-// Retrieve theme override (hotswitch)
-ipc.once("getThemeOverride", (e, theme) => {
-    if (theme !== null) {
-        window.settings.theme = theme;
-        window.settings.nointroOverride = true;
-        _loadTheme(require(path.join(themesDir, window.settings.theme+".json")));
-    } else {
-        _loadTheme(require(path.join(themesDir, window.settings.theme+".json")));
-    }
-});
-ipc.send("getThemeOverride");
-// Same for keyboard override/hotswitch
-ipc.once("getKbOverride", (e, layout) => {
-    if (layout !== null) {
-        window.settings.keyboard = layout;
-        window.settings.nointroOverride = true;
-    }
-});
-ipc.send("getKbOverride");
+// Fallback theme object to prevent undefined errors before async theme loads
+window.theme = {
+    colors: {
+        r: 0, g: 212, b: 212,
+        black: "#090c10", light_black: "#0d1117", grey: "#1c2430",
+        red: "#f85149", yellow: "#d29922", green: "#3fb950"
+    },
+    r: 0, g: 212, b: 212,
+    terminal: { fontFamily: "Fira Code" },
+    cssvars: { font_main: "United Sans Medium", font_main_light: "United Sans Light" }
+};
 
 // Load UI theme
-window._loadTheme = theme => {
-
+function _loadTheme(theme) {
     if (document.querySelector("style.theming")) {
         document.querySelector("style.theming").remove();
     }
@@ -147,7 +214,54 @@ window._loadTheme = theme => {
     } else {
         document.body.classList.remove("reduced-motion");
     }
-};
+}
+window._loadTheme = _loadTheme;
+
+function safeLoadTheme(themeName) {
+    let themeObj = null;
+    try {
+        const themePath = path.join(themesDir, themeName + ".json");
+        if (fs.existsSync(themePath)) {
+            themeObj = JSON.parse(fs.readFileSync(themePath, "utf8"));
+        } else {
+            const innerPath = path.join(__dirname, "assets", "themes", themeName + ".json");
+            if (fs.existsSync(innerPath)) {
+                themeObj = JSON.parse(fs.readFileSync(innerPath, "utf8"));
+            }
+        }
+    } catch(e) {
+        console.warn(`Could not load theme ${themeName}: ${e.message}`);
+    }
+    if (!themeObj) {
+        try {
+            themeObj = JSON.parse(fs.readFileSync(path.join(__dirname, "assets", "themes", "cipherx.json"), "utf8"));
+        } catch(_) {
+            themeObj = window.theme;
+        }
+    }
+    _loadTheme(themeObj);
+}
+
+// Immediately load active theme so styling and CSS variables are ready before boot screen
+safeLoadTheme(window.settings.theme || "cipherx");
+
+// Retrieve theme override (hotswitch)
+ipc.once("getThemeOverride", (e, theme) => {
+    if (theme !== null) {
+        window.settings.theme = theme;
+        window.settings.nointroOverride = true;
+        safeLoadTheme(window.settings.theme);
+    }
+});
+ipc.send("getThemeOverride");
+// Same for keyboard override/hotswitch
+ipc.once("getKbOverride", (e, layout) => {
+    if (layout !== null) {
+        window.settings.keyboard = layout;
+        window.settings.nointroOverride = true;
+    }
+});
+ipc.send("getKbOverride");
 
 function initGraphicalErrorHandling() {
     window.edexErrorsModals = [];
@@ -166,20 +280,29 @@ function initGraphicalErrorHandling() {
 
 function waitForFonts() {
     return new Promise(resolve => {
-        if (document.readyState !== "complete" || document.fonts.status !== "loaded") {
-            document.addEventListener("readystatechange", () => {
-                if (document.readyState === "complete") {
-                    if (document.fonts.status === "loaded") {
-                        resolve();
-                    } else {
-                        document.fonts.onloadingdone = () => {
-                            if (document.fonts.status === "loaded") resolve();
-                        };
-                    }
-                }
+        // Safety timeout so UI never hangs if font loading events stall
+        const timeout = setTimeout(() => {
+            resolve();
+        }, 1200);
+
+        if (document.readyState === "complete" && (document.fonts ? document.fonts.status === "loaded" : true)) {
+            clearTimeout(timeout);
+            return resolve();
+        }
+
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => {
+                clearTimeout(timeout);
+                resolve();
+            }).catch(() => {
+                clearTimeout(timeout);
+                resolve();
             });
         } else {
-            resolve();
+            document.addEventListener("DOMContentLoaded", () => {
+                clearTimeout(timeout);
+                resolve();
+            }, { once: true });
         }
     });
 }
@@ -214,7 +337,9 @@ function initSystemInformationProxy() {
 window.audioManager = new AudioManager();
 
 // See #223
-electron.remote.app.focus();
+if (remote && remote.app && typeof remote.app.focus === "function") {
+    remote.app.focus();
+}
 
 let i = 0;
 if (window.settings.nointro || window.settings.nointroOverride) {
@@ -386,8 +511,20 @@ async function initUI() {
     </section>
     <section id="keyboard" style="opacity:0;">
     </section>`;
+function getKeyboardPath(layoutName) {
+    const userKbPath = path.join(keyboardsDir, layoutName + ".json");
+    if (fs.existsSync(userKbPath)) {
+        return userKbPath;
+    }
+    const innerKbPath = path.join(__dirname, "assets", "kb_layouts", layoutName + ".json");
+    if (fs.existsSync(innerKbPath)) {
+        return innerKbPath;
+    }
+    return path.join(__dirname, "assets", "kb_layouts", "en-US.json");
+}
+
     window.keyboard = new Keyboard({
-        layout: path.join(keyboardsDir, settings.keyboard+".json"),
+        layout: getKeyboardPath(settings.keyboard),
         container: "keyboard"
     });
 
@@ -538,7 +675,7 @@ window.themeChanger = theme => {
 window.remakeKeyboard = layout => {
     document.getElementById("keyboard").innerHTML = "";
     window.keyboard = new Keyboard({
-        layout: path.join(keyboardsDir, layout+".json" || settings.keyboard+".json"),
+        layout: getKeyboardPath(layout || settings.keyboard),
         container: "keyboard"
     });
     ipc.send("setKbOverride", layout);
