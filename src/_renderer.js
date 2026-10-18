@@ -41,6 +41,8 @@ const remote = require("@electron/remote");
 const ipc = electron.ipcRenderer;
 const identity = require("./identity.config.js");
 window.wsl = require("./wsl.js");
+const { cipherx } = require("./cipherx.js");
+window.cipherx = cipherx;
 
 const settingsDir = remote.app.getPath("userData");
 const themesDir = path.join(settingsDir, "themes");
@@ -471,6 +473,7 @@ async function initUI() {
             <li id="shell_tab2" onclick="window.focusShellTab(2);"><p>EMPTY</p></li>
             <li id="shell_tab3" onclick="window.focusShellTab(3);"><p>EMPTY</p></li>
             <li id="shell_tab4" onclick="window.focusShellTab(4);"><p>EMPTY</p></li>
+            <li id="shell_tab_cipherx" onclick="window.openCipherxWorkspace();" title="CIPHERX Cyber Security Workbench (Ctrl+Shift+X)"><p>&#9889; CIPHERX</p></li>
         </ul>
         <div id="main_shell_innercontainer">
             <pre id="terminal0" class="active"></pre>
@@ -844,6 +847,7 @@ window.openSettings = async () => {
                 <h6 id="settingsEditorStatus">Loaded values from memory</h6>
                 <br>`,
         buttons: [
+            {label: "CIPHERX Workbench", action: "window.openCipherxWorkspace()"},
             {label: `About ${identity.productName}`, action: "window.openAbout()"},
             {label: "Open in External Editor", action:`electron.shell.openPath('${settingsFile}');electronWin.minimize();`},
             {label: "Save to Disk", action: "window.writeSettingsFile()"},
@@ -1150,6 +1154,19 @@ window.useAppShortcut = action => {
             return true;
         case "FUZZY_SEARCH":
             window.activeFuzzyFinder = new FuzzyFinder();
+            return true;
+        case "CIPHERX_WORKBENCH":
+            window.openCipherxWorkspace();
+            return true;
+        case "CIPHERX_STATUS":
+            if (window.term && window.term[window.currentTerm]) {
+                window.term[window.currentTerm].writelr("cipherx status");
+            }
+            return true;
+        case "CIPHERX_DOCTOR":
+            if (window.term && window.term[window.currentTerm]) {
+                window.term[window.currentTerm].writelr("cipherx doctor");
+            }
             return true;
         case "FS_LIST_VIEW":
             window.fsDisp.toggleListview();
