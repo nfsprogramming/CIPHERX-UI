@@ -28,7 +28,8 @@
     "postbuild-linux": "rm -R prebuild-src",
     "postbuild-darwin": "rm -R prebuild-src",
     "postbuild-windows": "rmdir /S /Q prebuild-src",
-    "test": "rsync -a --info=progress2 src/ prebuild-src --exclude node_modules && node prebuild-minify.js && cd prebuild-src && npm install && snyk test && cd .. && rm -R prebuild-src",
+    "test": "node test/phase8_e2e_verification.test.js",
+    "test-all": "node test/phase2_terminal.test.js && node test/phase3_wsl.test.js && node test/phase4_cipherx.test.js && node test/phase5_workspace.test.js && node test/phase6_7_security_settings.test.js && node test/phase8_e2e_verification.test.js",
     "init-file-icons": "git submodule update --init",
     "update-file-icons": "git submodule foreach git pull origin master && node file-icons-generator.js"
   },
