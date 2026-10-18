@@ -1,3 +1,99 @@
+let _globalTerminalContextMenu = null;
+
+function _getOrCreateTerminalContextMenu(clipboard) {
+    if (_globalTerminalContextMenu && document.body && document.body.contains(_globalTerminalContextMenu)) {
+        return _globalTerminalContextMenu;
+    }
+    const existing = document.getElementById("terminal-context-menu");
+    if (existing) {
+        _globalTerminalContextMenu = existing;
+        return existing;
+    }
+
+    const menu = document.createElement("div");
+    menu.id = "terminal-context-menu";
+    menu.className = "term-context-menu";
+    menu.innerHTML = `
+        <div class="term-context-menu-header">
+            <span>TERMINAL</span>
+            <span class="term-context-menu-tag">CIPHERX</span>
+        </div>
+        <div class="term-context-menu-item" data-action="copy">
+            <span>Copy</span>
+            <span class="shortcut-hint">Ctrl+C / Ctrl+Shift+C</span>
+        </div>
+        <div class="term-context-menu-item" data-action="paste">
+            <span>Paste</span>
+            <span class="shortcut-hint">Ctrl+V / Ctrl+Shift+V</span>
+        </div>
+        <div class="term-context-menu-item" data-action="select-all">
+            <span>Select All</span>
+            <span class="shortcut-hint">Ctrl+Shift+A</span>
+        </div>
+        <div class="term-context-menu-separator"></div>
+        <div class="term-context-menu-item" data-action="clear">
+            <span>Clear Buffer</span>
+            <span class="shortcut-hint">Ctrl+L</span>
+        </div>
+    `;
+    document.body.appendChild(menu);
+    _globalTerminalContextMenu = menu;
+
+    menu.querySelectorAll(".term-context-menu-item").forEach(item => {
+        item.addEventListener("click", e => {
+            e.stopPropagation();
+            if (item.classList.contains("disabled")) return;
+            const action = item.getAttribute("data-action");
+            const activeTerm = menu._activeTerminal;
+            menu.classList.remove("visible");
+
+            if (!activeTerm) return;
+
+            switch (action) {
+                case "copy":
+                    activeTerm.clipboard.copy();
+                    break;
+                case "paste":
+                    activeTerm.clipboard.paste();
+                    break;
+                case "select-all":
+                    activeTerm.clipboard.selectAll();
+                    break;
+                case "clear":
+                    activeTerm.clipboard.clear();
+                    break;
+            }
+            if (activeTerm.term && typeof activeTerm.term.focus === "function") {
+                activeTerm.term.focus();
+            }
+        });
+
+        item.addEventListener("mouseenter", () => {
+            if (!item.classList.contains("disabled") && window.audioManager && window.audioManager.keyboard) {
+                window.audioManager.keyboard.play();
+            }
+        });
+    });
+
+    document.addEventListener("mousedown", e => {
+        if (!menu.contains(e.target)) {
+            menu.classList.remove("visible");
+        }
+    });
+
+    document.addEventListener("keydown", e => {
+        if (e.key === "Escape") {
+            menu.classList.remove("visible");
+        }
+    });
+
+    window.addEventListener("blur", () => {
+        menu.classList.remove("visible");
+    });
+
+    return menu;
+}
+
 class Terminal {
     constructor(opts) {
         if (opts.role === "client") {
@@ -9,6 +105,7 @@ class Terminal {
             const {LigaturesAddon} = require("xterm-addon-ligatures");
             const {WebglAddon} = require("xterm-addon-webgl");
             this.Ipc = require("electron").ipcRenderer;
+            const { clipboard } = require("electron");
 
             this.port = opts.port || 3000;
             this.cwd = "";
@@ -142,7 +239,59 @@ class Terminal {
             let ligaturesAddon = new LigaturesAddon();
             this.term.loadAddon(ligaturesAddon);
             this.term.attachCustomKeyEventHandler(e => {
-                window.keyboard.keydownHandler(e);
+                if (window.keyboard && typeof window.keyboard.keydownHandler === "function") {
+                    window.keyboard.keydownHandler(e);
+                }
+
+                const ctxMenu = document.getElementById("terminal-context-menu");
+                if (ctxMenu && ctxMenu.classList.contains("visible")) {
+                    ctxMenu.classList.remove("visible");
+                }
+
+                if (e.type !== "keydown") return true;
+
+                const isCtrlOrMeta = e.ctrlKey || e.metaKey;
+                const isShift = e.shiftKey;
+                const isAlt = e.altKey;
+                const key = e.key;
+
+                // 1. Copy: Ctrl+C (with active selection) or Ctrl+Shift+C
+                if (isCtrlOrMeta && !isAlt) {
+                    if (!isShift && (key === "c" || key === "C" || e.code === "KeyC")) {
+                        if (this.term.hasSelection()) {
+                            this.clipboard.copy();
+                            return false; // Prevent sending SIGINT (\x03)
+                        }
+                        // No selection: let xterm process Ctrl+C normally (SIGINT)
+                        return true;
+                    }
+
+                    if (isShift && (key === "C" || key === "c" || e.code === "KeyC")) {
+                        if (this.term.hasSelection()) {
+                            this.clipboard.copy();
+                        }
+                        return false;
+                    }
+
+                    // 2. Paste: Ctrl+V or Ctrl+Shift+V
+                    if (key === "v" || key === "V" || e.code === "KeyV") {
+                        this.clipboard.paste();
+                        return false;
+                    }
+
+                    // 3. Select All: Ctrl+Shift+A
+                    if (isShift && (key === "A" || key === "a" || e.code === "KeyA")) {
+                        this.clipboard.selectAll();
+                        return false;
+                    }
+                }
+
+                // 4. Shift+Insert (classic terminal paste)
+                if (isShift && !isCtrlOrMeta && !isAlt && (key === "Insert" || e.code === "Insert")) {
+                    this.clipboard.paste();
+                    return false;
+                }
+
                 return true;
             });
             // Prevent soft-keyboard on touch devices #733
@@ -236,14 +385,70 @@ class Terminal {
                 this._lastTouch = null;
             });
 
-            document.querySelector(".xterm-helper-textarea").addEventListener("keydown", e => {
-                if (e.key === "F11" && window.settings.allowWindowed) {
-                    e.preventDefault();
-                    window.toggleFullScreen();
+            // Context menu setup
+            const ctxMenu = _getOrCreateTerminalContextMenu(clipboard);
+            const handleContextMenu = e => {
+                e.preventDefault();
+                e.stopPropagation();
+
+                const hasSelection = this.term.hasSelection();
+                let clipText = "";
+                try {
+                    clipText = clipboard.readText();
+                } catch (_) {}
+                const hasClipboard = Boolean(clipText && clipText.length > 0);
+
+                const copyItem = ctxMenu.querySelector('[data-action="copy"]');
+                const pasteItem = ctxMenu.querySelector('[data-action="paste"]');
+
+                if (copyItem) {
+                    if (hasSelection) copyItem.classList.remove("disabled");
+                    else copyItem.classList.add("disabled");
                 }
-            });
+
+                if (pasteItem) {
+                    if (hasClipboard) pasteItem.classList.remove("disabled");
+                    else pasteItem.classList.add("disabled");
+                }
+
+                ctxMenu._activeTerminal = this;
+                ctxMenu.classList.add("visible");
+
+                const rect = ctxMenu.getBoundingClientRect();
+                const pad = 10;
+                let posX = e.clientX;
+                let posY = e.clientY;
+
+                if (posX + rect.width > window.innerWidth - pad) {
+                    posX = window.innerWidth - rect.width - pad;
+                }
+                if (posY + rect.height > window.innerHeight - pad) {
+                    posY = window.innerHeight - rect.height - pad;
+                }
+                if (posX < pad) posX = pad;
+                if (posY < pad) posY = pad;
+
+                ctxMenu.style.left = `${posX}px`;
+                ctxMenu.style.top = `${posY}px`;
+
+                if (window.audioManager && window.audioManager.folder) {
+                    window.audioManager.folder.play();
+                }
+            };
+            parent.addEventListener("contextmenu", handleContextMenu, true);
+
+            const textarea = parent.querySelector(".xterm-helper-textarea");
+            if (textarea) {
+                textarea.addEventListener("keydown", e => {
+                    if (e.key === "F11" && window.settings.allowWindowed) {
+                        e.preventDefault();
+                        window.toggleFullScreen();
+                    }
+                });
+            }
 
             this.fit = () => {
+                if (ctxMenu) ctxMenu.classList.remove("visible");
                 this.lastRefit = Date.now();
                 let {cols, rows} = fitAddon.proposeDimensions();
 
@@ -288,13 +493,35 @@ class Terminal {
             this.clipboard = {
                 copy: () => {
                     if (!this.term.hasSelection()) return false;
-                    document.execCommand("copy");
+                    const text = this.term.getSelection();
+                    if (!text) return false;
+                    clipboard.writeText(text);
                     this.term.clearSelection();
                     this.clipboard.didCopy = true;
+                    if (window.audioManager && window.audioManager.granted) {
+                        window.audioManager.granted.play();
+                    }
+                    return true;
                 },
                 paste: () => {
-                    this.write(remote.clipboard.readText());
+                    let text = clipboard.readText();
+                    if (!text) return false;
+                    // Sanitize multiline text: normalize \r\n and \n to \r for raw PTY
+                    text = text.replace(/\r\n/g, "\r").replace(/\n/g, "\r");
+                    this.write(text);
                     this.clipboard.didCopy = false;
+                    if (window.audioManager && window.audioManager.stdin) {
+                        window.audioManager.stdin.play();
+                    }
+                    return true;
+                },
+                selectAll: () => {
+                    this.term.selectAll();
+                    return true;
+                },
+                clear: () => {
+                    this.term.clear();
+                    return true;
                 },
                 didCopy: false
             };

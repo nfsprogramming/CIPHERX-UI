@@ -535,6 +535,10 @@ window.remakeKeyboard = layout => {
 window.focusShellTab = number => {
     window.audioManager.folder.play();
 
+    // Dismiss any active terminal context menu on tab change
+    const ctxMenu = document.getElementById("terminal-context-menu");
+    if (ctxMenu) ctxMenu.classList.remove("visible");
+
     if (number !== window.currentTerm && window.term[number]) {
         window.currentTerm = number;
 
@@ -929,6 +933,8 @@ window.openShortcutsHelp = () => {
     const shortcutsDefinition = {
         "COPY": "Copy selected buffer from the terminal.",
         "PASTE": "Paste system clipboard to the terminal.",
+        "SELECT_ALL": "Select all text buffer in the active terminal.",
+        "CLEAR": "Clear active terminal buffer.",
         "NEXT_TAB": "Switch to the next opened terminal tab (left to right order).",
         "PREVIOUS_TAB": "Switch to the previous opened terminal tab (right to left order).",
         "TAB_X": "Switch to terminal tab <strong>X</strong>, or create it if it hasn't been opened yet.",
@@ -1024,6 +1030,12 @@ window.useAppShortcut = action => {
             return true;
         case "PASTE":
             window.term[window.currentTerm].clipboard.paste();
+            return true;
+        case "SELECT_ALL":
+            window.term[window.currentTerm].clipboard.selectAll();
+            return true;
+        case "CLEAR":
+            window.term[window.currentTerm].clipboard.clear();
             return true;
         case "NEXT_TAB":
                 if (window.term[window.currentTerm+1]) {
