@@ -28,6 +28,13 @@ class CipherxAdapter {
             return this.customPath;
         }
 
+        if (typeof window !== "undefined" && window.settings && window.settings.cipherxPath && window.settings.cipherxPath.trim() !== "") {
+            const configPath = window.settings.cipherxPath.trim();
+            if (fs.existsSync(configPath)) {
+                return configPath;
+            }
+        }
+
         if (this._cachedPath && fs.existsSync(this._cachedPath)) {
             return this._cachedPath;
         }

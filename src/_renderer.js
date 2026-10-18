@@ -141,6 +141,12 @@ window._loadTheme = theme => {
     window.theme.r = theme.colors.r;
     window.theme.g = theme.colors.g;
     window.theme.b = theme.colors.b;
+
+    if (window.settings && window.settings.reducedMotion) {
+        document.body.classList.add("reduced-motion");
+    } else {
+        document.body.classList.remove("reduced-motion");
+    }
 };
 
 function initGraphicalErrorHandling() {
@@ -497,8 +503,10 @@ async function initUI() {
     window.onmouseup = e => {
         if (window.keyboard.linkedToTerm) window.term[window.currentTerm].term.focus();
     };
-    window.term[0].term.writeln("\033[1;36m" + `Welcome to ${identity.productName} v${identity.version} - ${identity.tagline}` + "\033[0m");
-    window.term[0].term.writeln("\033[2;37m" + `Developer: ${identity.developer} | Engine: ${identity.upstreamName} v${identity.upstreamVersion} by ${identity.originalAuthor}` + "\033[0m\r\n");
+    if (window.settings.termStartupBanner !== false) {
+        window.term[0].term.writeln("\033[1;36m" + `Welcome to ${identity.productName} v${identity.version} - ${identity.tagline}` + "\033[0m");
+        window.term[0].term.writeln("\033[2;37m" + `Developer: ${identity.developer} | Engine: ${identity.upstreamName} v${identity.upstreamVersion} by ${identity.originalAuthor}` + "\033[0m\r\n");
+    }
 
     await _delay(100);
 
@@ -843,6 +851,27 @@ window.openSettings = async () => {
                             <option>${!Boolean(window.settings.reducedMotion)}</option>
                         </select></td>
                     </tr>
+                    <tr>
+                        <td>cipherxPath</td>
+                        <td>Custom executable path for CIPHERX CLI (empty for auto-discovery)</td>
+                        <td><input type="text" id="settingsEditor-cipherxPath" value="${window.settings.cipherxPath || ''}"></td>
+                    </tr>
+                    <tr>
+                        <td>termStartupBanner</td>
+                        <td>Show CIPHERX identity startup banner on terminal launch</td>
+                        <td><select id="settingsEditor-termStartupBanner">
+                            <option value="true" ${(window.settings.termStartupBanner !== false) ? 'selected' : ''}>true</option>
+                            <option value="false" ${(window.settings.termStartupBanner === false) ? 'selected' : ''}>false</option>
+                        </select></td>
+                    </tr>
+                    <tr>
+                        <td>clipboardShortcutMode</td>
+                        <td>Terminal copy/paste shortcut style (modern: Ctrl+C selection, legacy: Ctrl+Shift+C)</td>
+                        <td><select id="settingsEditor-clipboardShortcutMode">
+                            <option value="modern" ${(window.settings.clipboardShortcutMode !== 'legacy') ? 'selected' : ''}>modern</option>
+                            <option value="legacy" ${(window.settings.clipboardShortcutMode === 'legacy') ? 'selected' : ''}>legacy</option>
+                        </select></td>
+                    </tr>
                 </table>
                 <h6 id="settingsEditorStatus">Loaded values from memory</h6>
                 <br>`,
@@ -967,8 +996,28 @@ window.writeSettingsFile = () => {
         fsListView: (document.getElementById("settingsEditor-fsListView").value === "true"),
         experimentalGlobeFeatures: (document.getElementById("settingsEditor-experimentalGlobeFeatures").value === "true"),
         experimentalFeatures: (document.getElementById("settingsEditor-experimentalFeatures").value === "true"),
-        reducedMotion: (document.getElementById("settingsEditor-reducedMotion").value === "true")
+        reducedMotion: (document.getElementById("settingsEditor-reducedMotion").value === "true"),
+        cipherxPath: document.getElementById("settingsEditor-cipherxPath") ? document.getElementById("settingsEditor-cipherxPath").value.trim() : (window.settings.cipherxPath || ""),
+        termStartupBanner: document.getElementById("settingsEditor-termStartupBanner") ? (document.getElementById("settingsEditor-termStartupBanner").value === "true") : true,
+        clipboardShortcutMode: document.getElementById("settingsEditor-clipboardShortcutMode") ? document.getElementById("settingsEditor-clipboardShortcutMode").value : "modern"
     };
+
+    // Range validation
+    if (isNaN(window.settings.termFontSize) || window.settings.termFontSize < 8 || window.settings.termFontSize > 36) {
+        window.settings.termFontSize = 15;
+    }
+    if (isNaN(window.settings.audioVolume) || window.settings.audioVolume < 0.0 || window.settings.audioVolume > 1.0) {
+        window.settings.audioVolume = 1.0;
+    }
+    if (isNaN(window.settings.port) || window.settings.port < 1024 || window.settings.port > 65530) {
+        window.settings.port = 3000;
+    }
+
+    if (window.settings.reducedMotion) {
+        document.body.classList.add("reduced-motion");
+    } else {
+        document.body.classList.remove("reduced-motion");
+    }
 
     Object.keys(window.settings).forEach(key => {
         if (window.settings[key] === "undefined") {
@@ -1010,6 +1059,9 @@ window.openShortcutsHelp = () => {
         "KB_PASSMODE": "Toggle the on-screen keyboard's \"Password Mode\", which allows you to safely<br>type sensitive information even if your screen might be recorded (disable visual input feedback).",
         "DEV_DEBUG": "Open Chromium Dev Tools, for debugging purposes.",
         "DEV_RELOAD": "Trigger front-end hot reload.",
+        "CIPHERX_WORKBENCH": "Open the CIPHERX Cybersecurity Workbench (Tool Catalog, Diagnostics, Compatibility).",
+        "CIPHERX_STATUS": "Print real CIPHERX status and environment metrics to the active terminal.",
+        "CIPHERX_DOCTOR": "Run real CIPHERX system diagnostics directly in the active terminal.",
         "ABOUT": `Open About ${identity.productName} and upstream attribution dialog.`
     };
 

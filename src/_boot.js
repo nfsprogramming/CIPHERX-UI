@@ -94,6 +94,10 @@ if (!fs.existsSync(settingsFile)) {
         nocursor: false,
         forceFullscreen: true,
         allowWindowed: false,
+        reducedMotion: false,
+        cipherxPath: "",
+        termStartupBanner: true,
+        clipboardShortcutMode: "modern",
         excludeThreadsFromToplist: true,
         hideDotfiles: false,
         fsListView: false,
@@ -371,10 +375,18 @@ app.on('ready', async () => {
         e.sender.send("getKbOverride", kbOverride);
     });
     ipc.on("setThemeOverride", (e, arg) => {
-        themeOverride = arg;
+        if (typeof arg === "string" && /^[a-zA-Z0-9_\-\.\s]+$/.test(arg) && !arg.includes("..")) {
+            themeOverride = arg;
+        } else {
+            signale.warn("Rejected invalid themeOverride IPC payload:", arg);
+        }
     });
     ipc.on("setKbOverride", (e, arg) => {
-        kbOverride = arg;
+        if (typeof arg === "string" && /^[a-zA-Z0-9_\-\.\s]+$/.test(arg) && !arg.includes("..")) {
+            kbOverride = arg;
+        } else {
+            signale.warn("Rejected invalid kbOverride IPC payload:", arg);
+        }
     });
 });
 

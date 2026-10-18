@@ -258,12 +258,14 @@ class Terminal {
 
                 // 1. Copy: Ctrl+C (with active selection) or Ctrl+Shift+C
                 if (isCtrlOrMeta && !isAlt) {
+                    const clipMode = (window.settings && window.settings.clipboardShortcutMode) ? window.settings.clipboardShortcutMode : "modern";
+
                     if (!isShift && (key === "c" || key === "C" || e.code === "KeyC")) {
-                        if (this.term.hasSelection()) {
+                        if (clipMode !== "legacy" && this.term.hasSelection()) {
                             this.clipboard.copy();
                             return false; // Prevent sending SIGINT (\x03)
                         }
-                        // No selection: let xterm process Ctrl+C normally (SIGINT)
+                        // Legacy mode or no selection: let xterm process Ctrl+C normally (SIGINT)
                         return true;
                     }
 
