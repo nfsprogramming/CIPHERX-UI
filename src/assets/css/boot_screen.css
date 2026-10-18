@@ -50,7 +50,7 @@ section#boot_screen h1.glitch {
 }
 
 section#boot_screen h1::before {
-    content: "eDEX-UI";
+    content: attr(data-text);
     display: block;
     transform: translateY(100%) translateX(-2%);
     clip-path: polygon(100% 0%, 100% 40%, 0% 40%, 0% 0%);
@@ -78,7 +78,7 @@ section#boot_screen h1.glitch::before {
 }
 
 section#boot_screen h1::after {
-    content: "eDEX-UI";
+    content: attr(data-text);
     display: block;
     transform: translateY(-100%) translateX(2%);
     clip-path: polygon(100% 40%, 100% 100%, 0% 100%, 0% 40%);
@@ -104,3 +104,12 @@ section#boot_screen h1.glitch::after {
     from {transform: translateY(-100%) translateX(1%);}
     to {transform: translateY(-100%) translateX(3%);}
 }
+
+@media (prefers-reduced-motion: reduce) {
+    section#boot_screen h1.glitch::before,
+    section#boot_screen h1.glitch::after {
+        animation: none !important;
+        transform: none !important;
+    }
+}
+

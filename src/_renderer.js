@@ -39,6 +39,7 @@ const fs = require("fs");
 const electron = require("electron");
 const remote = require("@electron/remote");
 const ipc = electron.ipcRenderer;
+const identity = require("./identity.config.js");
 
 const settingsDir = remote.app.getPath("userData");
 const themesDir = path.join(settingsDir, "themes");
@@ -243,7 +244,7 @@ function displayLine() {
 
     switch(true) {
         case i === 2:
-            bootScreen.innerHTML += `eDEX-UI Kernel version ${electron.remote.app.getVersion()} boot at ${Date().toString()}; root:xnu-1699.22.73~1/RELEASE_X86_64`;
+            bootScreen.innerHTML += `${identity.productName} Kernel v${identity.version} [Engine: ${identity.upstreamName} v${identity.upstreamVersion}] boot at ${Date().toString()}; arch:${process.arch}`;
         case i === 4:
             setTimeout(displayLine, 500);
             break;
@@ -288,7 +289,7 @@ async function displayTitleScreen() {
 
     document.body.setAttribute("class", "");
     bootScreen.setAttribute("class", "center");
-    bootScreen.innerHTML = "<h1>eDEX-UI</h1>";
+    bootScreen.innerHTML = `<h1 data-text="${identity.productName}">${identity.productName}</h1>`;
     let title = document.querySelector("section > h1");
 
     await _delay(200);
@@ -305,14 +306,19 @@ async function displayTitleScreen() {
 
     await _delay(100);
 
-    title.setAttribute("style", "");
-    title.setAttribute("class", "glitch");
+    if (window.settings.reducedMotion) {
+        title.setAttribute("style", `border: 5px solid rgb(${window.theme.r}, ${window.theme.g}, ${window.theme.b}); opacity: 0.95;`);
+        await _delay(500);
+    } else {
+        title.setAttribute("style", "");
+        title.setAttribute("class", "glitch");
 
-    await _delay(500);
+        await _delay(500);
 
-    document.body.setAttribute("class", "");
-    title.setAttribute("class", "");
-    title.setAttribute("style", `border: 5px solid rgb(${window.theme.r}, ${window.theme.g}, ${window.theme.b});`);
+        document.body.setAttribute("class", "");
+        title.setAttribute("class", "");
+        title.setAttribute("style", `border: 5px solid rgb(${window.theme.r}, ${window.theme.g}, ${window.theme.b});`);
+    }
 
     await _delay(1000);
     if (window.term) {
@@ -487,7 +493,8 @@ async function initUI() {
     window.onmouseup = e => {
         if (window.keyboard.linkedToTerm) window.term[window.currentTerm].term.focus();
     };
-    window.term[0].term.writeln("\033[1m"+`Welcome to eDEX-UI v${electron.remote.app.getVersion()} - Electron v${process.versions.electron}`+"\033[0m");
+    window.term[0].term.writeln("\033[1;36m" + `Welcome to ${identity.productName} v${identity.version} - ${identity.tagline}` + "\033[0m");
+    window.term[0].term.writeln("\033[2;37m" + `Developer: ${identity.developer} | Engine: ${identity.upstreamName} v${identity.upstreamVersion} by ${identity.originalAuthor}` + "\033[0m\r\n");
 
     await _delay(100);
 
@@ -795,14 +802,23 @@ window.openSettings = async () => {
                             <option>${!window.settings.experimentalFeatures}</option>
                         </select></td>
                     </tr>
+                    <tr>
+                        <td>reducedMotion</td>
+                        <td>Disable intense animations and glitch effects for visual comfort</td>
+                        <td><select id="settingsEditor-reducedMotion">
+                            <option>${Boolean(window.settings.reducedMotion)}</option>
+                            <option>${!Boolean(window.settings.reducedMotion)}</option>
+                        </select></td>
+                    </tr>
                 </table>
                 <h6 id="settingsEditorStatus">Loaded values from memory</h6>
                 <br>`,
         buttons: [
+            {label: `About ${identity.productName}`, action: "window.openAbout()"},
             {label: "Open in External Editor", action:`electron.shell.openPath('${settingsFile}');electronWin.minimize();`},
             {label: "Save to Disk", action: "window.writeSettingsFile()"},
             {label: "Reload UI", action: "window.location.reload(true);"},
-            {label: "Restart eDEX", action: "electron.remote.app.relaunch();electron.remote.app.quit();"}
+            {label: `Restart ${identity.productName}`, action: "electron.remote.app.relaunch();electron.remote.app.quit();"}
         ]
     }, () => {
         // Link the keyboard back to the terminal
@@ -810,6 +826,42 @@ window.openSettings = async () => {
 
         // Focus back on the term
         window.term[window.currentTerm].term.focus();
+    });
+};
+
+// Display About CIPHERX modal with full upstream attribution
+window.openAbout = () => {
+    if (document.getElementById("aboutModal")) return;
+
+    window.keyboard.detach();
+    new Modal({
+        type: "custom",
+        title: `About ${identity.productName} <i>(v${identity.version})</i>`,
+        html: `
+            <div id="aboutModal" style="text-align: left; line-height: 1.6; padding: 4px;">
+                <h3 style="color: rgb(${window.theme.r}, ${window.theme.g}, ${window.theme.b}); margin-top: 0; font-size: 1.4rem;">${identity.productName}</h3>
+                <p><strong>${identity.tagline}</strong></p>
+                <p style="margin-bottom: 12px;">${identity.aboutText}</p>
+                <hr style="border: 0; border-top: 1px solid rgba(${window.theme.r}, ${window.theme.g}, ${window.theme.b}, 0.3); margin: 12px 0;">
+                <table style="width: 100%; font-size: 0.9em; border-collapse: collapse;">
+                    <tr><td style="width: 38%; padding: 4px 0;"><strong>Developer / Author:</strong></td><td>${identity.developer}</td></tr>
+                    <tr><td style="padding: 4px 0;"><strong>Upstream Foundation:</strong></td><td>${identity.originalAuthor} (${identity.upstreamName} v${identity.upstreamVersion})</td></tr>
+                    <tr><td style="padding: 4px 0;"><strong>License:</strong></td><td>${identity.license} (GNU General Public License v3.0)</td></tr>
+                    <tr><td style="padding: 4px 0;"><strong>Core Subsystems:</strong></td><td>Electron ${process.versions.electron} / Node ${process.versions.node} / Chrome ${process.versions.chrome}</td></tr>
+                    <tr><td style="padding: 4px 0;"><strong>Cybersecurity Workbench:</strong></td><td>CIPHERX Core CLI + Windows / WSL2 Linux Subsystem</td></tr>
+                </table>
+                <p style="font-size: 0.85em; opacity: 0.8; margin-top: 12px; font-style: italic;">${identity.attributionNotice}</p>
+            </div>
+        `,
+        buttons: [
+            {label: "Upstream GitHub", action: `electron.shell.openExternal('${identity.upstreamRepo}')`},
+            {label: "Close", action: ""}
+        ]
+    }, () => {
+        window.keyboard.attach();
+        if (window.term && window.term[window.currentTerm]) {
+            window.term[window.currentTerm].term.focus();
+        }
     });
 };
 
@@ -846,7 +898,8 @@ window.writeSettingsFile = () => {
         hideDotfiles: (document.getElementById("settingsEditor-hideDotfiles").value === "true"),
         fsListView: (document.getElementById("settingsEditor-fsListView").value === "true"),
         experimentalGlobeFeatures: (document.getElementById("settingsEditor-experimentalGlobeFeatures").value === "true"),
-        experimentalFeatures: (document.getElementById("settingsEditor-experimentalFeatures").value === "true")
+        experimentalFeatures: (document.getElementById("settingsEditor-experimentalFeatures").value === "true"),
+        reducedMotion: (document.getElementById("settingsEditor-reducedMotion").value === "true")
     };
 
     Object.keys(window.settings).forEach(key => {
@@ -886,7 +939,8 @@ window.openShortcutsHelp = () => {
         "FS_DOTFILES": "Toggle hidden files and directories in the file browser.",
         "KB_PASSMODE": "Toggle the on-screen keyboard's \"Password Mode\", which allows you to safely<br>type sensitive information even if your screen might be recorded (disable visual input feedback).",
         "DEV_DEBUG": "Open Chromium Dev Tools, for debugging purposes.",
-        "DEV_RELOAD": "Trigger front-end hot reload."
+        "DEV_RELOAD": "Trigger front-end hot reload.",
+        "ABOUT": `Open About ${identity.productName} and upstream attribution dialog.`
     };
 
     let appList = "";
@@ -1015,6 +1069,9 @@ window.useAppShortcut = action => {
             return true;
         case "SETTINGS":
             window.openSettings();
+            return true;
+        case "ABOUT":
+            window.openAbout();
             return true;
         case "SHORTCUTS":
             window.openShortcutsHelp();

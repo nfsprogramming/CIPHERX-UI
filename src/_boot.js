@@ -1,9 +1,10 @@
 const signale = require("signale");
 const {app, BrowserWindow, dialog, shell} = require("electron");
+const identity = require("./identity.config.js");
 
 process.on("uncaughtException", e => {
     signale.fatal(e);
-    dialog.showErrorBox("eDEX-UI crashed", e.message || "Cannot retrieve error message.");
+    dialog.showErrorBox(`${identity.productName} crashed`, e.message || "Cannot retrieve error message.");
     if (tty) {
         tty.close();
     }
@@ -17,13 +18,14 @@ process.on("uncaughtException", e => {
     process.exit(1);
 });
 
-signale.start(`Starting eDEX-UI v${app.getVersion()}`);
+signale.start(`Starting ${identity.productName} v${identity.version} [Engine: ${identity.upstreamName} v${identity.upstreamVersion}]`);
+signale.info(`Developer: ${identity.developer} | License: ${identity.license}`);
 signale.info(`With Node ${process.versions.node} and Electron ${process.versions.electron}`);
 signale.info(`Renderer is Chrome ${process.versions.chrome}`);
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
-    signale.fatal("Error: Another instance of eDEX is already running. Cannot proceed.");
+    signale.fatal(`Error: Another instance of ${identity.productName} is already running. Cannot proceed.`);
     app.exit(1);
 }
 
@@ -77,7 +79,7 @@ if (!fs.existsSync(settingsFile)) {
         shellArgs: '',
         cwd: electron.app.getPath("userData"),
         keyboard: "en-US",
-        theme: "tron",
+        theme: identity.defaultTheme || "cipherx",
         termFontSize: 15,
         audio: true,
         audioVolume: 1.0,
@@ -178,7 +180,7 @@ function createWindow(settings) {
     let {x, y, width, height} = display.bounds;
     width++; height++;
     win = new BrowserWindow({
-        title: "eDEX-UI",
+        title: identity.displayName,
         x,
         y,
         width,
@@ -236,8 +238,9 @@ app.on('ready', async () => {
     Object.assign(cleanEnv, {
         TERM: "xterm-256color",
         COLORTERM: "truecolor",
-        TERM_PROGRAM: "eDEX-UI",
-        TERM_PROGRAM_VERSION: app.getVersion()
+        TERM_PROGRAM: identity.productName,
+        TERM_PROGRAM_VERSION: identity.version,
+        CIPHERX_ENGINE: `${identity.upstreamName} v${identity.upstreamVersion}`
     }, settings.env);
 
     signale.pending(`Creating new terminal process on port ${settings.port || '3000'}`);

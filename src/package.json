@@ -1,22 +1,24 @@
 {
-  "name": "edex-ui",
-  "productName": "eDEX-UI",
-  "version": "2.2.8",
-  "description": "eDEX-UI sci-fi interface",
+  "name": "cipherx-ui",
+  "productName": "CIPHERX",
+  "version": "1.0.0",
+  "description": "CIPHERX sci-fi interface and cybersecurity workbench",
   "keywords": [
     "desktop",
     "sci-fi",
     "gui",
     "portable",
     "tty",
-    "terminal"
+    "terminal",
+    "cybersecurity",
+    "workbench"
   ],
   "main": "_boot.js",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/GitSquared/edex-ui.git"
   },
-  "author": "Gabriel 'Squared' SAILLARD <gabriel@saillard.dev> (https://gaby.dev)",
+  "author": "NFS Programming (based on eDEX-UI by Gabriel SAILLARD)",
   "license": "GPL-3.0",
   "bugs": {
     "url": "https://github.com/GitSquared/edex-ui/issues"
