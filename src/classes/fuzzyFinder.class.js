@@ -124,9 +124,11 @@ class FuzzyFinder {
         }
         
         let filePath = path.resolve(window.fsDisp.dirpath, file);
-        
-          window.term[window.currentTerm].write(`'${filePath}'`);
-          this.disp.close();
+        if (window.term[window.currentTerm] && window.term[window.currentTerm].isWsl) {
+            filePath = window.wsl ? window.wsl.toWslPath(filePath) : filePath.replace(/^[A-Za-z]:/, m => '/mnt/' + m[0].toLowerCase()).replace(/\\/g, '/');
+        }
+        window.term[window.currentTerm].write(`'${filePath}'`);
+        this.disp.close();
      }
 }
 

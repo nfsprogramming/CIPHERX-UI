@@ -110,6 +110,7 @@ class Terminal {
             this.port = opts.port || 3000;
             this.cwd = "";
             this.oncwdchange = () => {};
+            this.isWsl = Boolean(opts.isWsl || (window.settings && (window.settings.useWsl || (window.settings.shell && window.settings.shell.toLowerCase().includes("wsl")))));
 
             this._sendSizeToServer = () => {
                 let cols = this.term.cols.toString();
@@ -633,7 +634,22 @@ class Terminal {
                 }
             }, 1000);
 
-            this.tty = this.Pty.spawn(opts.shell || "bash", (opts.params.length > 0 ? opts.params : (process.platform === "win32" ? [] : ["--login"])), {
+            const isWsl = Boolean(opts.useWsl || (opts.shell && (opts.shell.toLowerCase().endsWith("wsl.exe") || opts.shell.toLowerCase().endsWith("wsl"))));
+            let shell = opts.shell || (process.platform === "win32" ? (isWsl ? "wsl.exe" : "powershell.exe") : "bash");
+            let params = [];
+            if (Array.isArray(opts.params)) {
+                params = [...opts.params];
+            } else if (typeof opts.params === "string" && opts.params.trim().length > 0) {
+                params = opts.params.trim().split(/\s+/);
+            } else if (process.platform !== "win32") {
+                params = ["--login"];
+            }
+
+            if (isWsl && opts.wslDistro && !params.includes("-d")) {
+                params = ["-d", opts.wslDistro, ...params];
+            }
+
+            this.tty = this.Pty.spawn(shell, params, {
                 name: opts.env.TERM || "xterm-256color",
                 cols: 80,
                 rows: 24,

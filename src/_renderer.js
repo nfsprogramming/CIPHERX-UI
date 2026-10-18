@@ -40,6 +40,7 @@ const electron = require("electron");
 const remote = require("@electron/remote");
 const ipc = electron.ipcRenderer;
 const identity = require("./identity.config.js");
+window.wsl = require("./wsl.js");
 
 const settingsDir = remote.app.getPath("userData");
 const themesDir = path.join(settingsDir, "themes");
@@ -625,6 +626,16 @@ window.openSettings = async () => {
     // Unlink the tactile keyboard from the terminal emulator to allow filling in the settings fields
     window.keyboard.detach();
 
+    const wslDistros = (window.wsl && process.platform === "win32") ? window.wsl.getDistros() : [];
+    let wslDistroOptions = "";
+    if (wslDistros.length > 0) {
+        wslDistros.forEach(d => {
+            wslDistroOptions += `<option value="${d}" ${(window.settings.wslDistro === d) ? 'selected' : ''}>${d}</option>`;
+        });
+    } else {
+        wslDistroOptions = `<option value="Ubuntu">Ubuntu</option>`;
+    }
+
     new Modal({
         type: "custom",
         title: `Settings <i>(v${electron.remote.app.getVersion()})</i>`,
@@ -643,6 +654,21 @@ window.openSettings = async () => {
                         <td>shellArgs</td>
                         <td>Arguments to pass to the shell</td>
                         <td><input type="text" id="settingsEditor-shellArgs" value="${window.settings.shellArgs || ''}"></td>
+                    </tr>
+                    <tr>
+                        <td>useWsl</td>
+                        <td>Run Windows Subsystem for Linux (WSL) as terminal backend</td>
+                        <td><select id="settingsEditor-useWsl">
+                            <option value="false" ${(!window.settings.useWsl) ? 'selected' : ''}>false</option>
+                            <option value="true" ${(window.settings.useWsl) ? 'selected' : ''}>true</option>
+                        </select></td>
+                    </tr>
+                    <tr>
+                        <td>wslDistro</td>
+                        <td>Target WSL distribution (detected: ${wslDistros.join(', ') || 'Ubuntu'})</td>
+                        <td><select id="settingsEditor-wslDistro">
+                            ${wslDistroOptions}
+                        </select></td>
                     </tr>
                     <tr>
                         <td>cwd</td>
@@ -831,6 +857,35 @@ window.openSettings = async () => {
         // Focus back on the term
         window.term[window.currentTerm].term.focus();
     });
+
+    // Wire up dynamic WSL toggle in settings
+    setTimeout(() => {
+        const useWslEl = document.getElementById("settingsEditor-useWsl");
+        const wslDistroEl = document.getElementById("settingsEditor-wslDistro");
+        const shellEl = document.getElementById("settingsEditor-shell");
+        const shellArgsEl = document.getElementById("settingsEditor-shellArgs");
+
+        if (useWslEl && shellEl) {
+            useWslEl.addEventListener("change", () => {
+                if (useWslEl.value === "true") {
+                    shellEl.value = "wsl.exe";
+                    const distro = wslDistroEl ? wslDistroEl.value : "Ubuntu";
+                    shellArgsEl.value = `-d ${distro}`;
+                } else {
+                    shellEl.value = (process.platform === "win32") ? "powershell.exe" : "bash";
+                    shellArgsEl.value = "";
+                }
+            });
+        }
+
+        if (wslDistroEl && shellArgsEl) {
+            wslDistroEl.addEventListener("change", () => {
+                if (useWslEl && useWslEl.value === "true") {
+                    shellArgsEl.value = `-d ${wslDistroEl.value}`;
+                }
+            });
+        }
+    }, 50);
 };
 
 // Display About CIPHERX modal with full upstream attribution
@@ -876,9 +931,14 @@ window.writeFile = (path) => {
 };
 
 window.writeSettingsFile = () => {
+    const isWslSelected = document.getElementById("settingsEditor-useWsl") ? (document.getElementById("settingsEditor-useWsl").value === "true") : Boolean(window.settings.useWsl);
+    const selectedDistro = document.getElementById("settingsEditor-wslDistro") ? document.getElementById("settingsEditor-wslDistro").value : (window.settings.wslDistro || "Ubuntu");
+
     window.settings = {
         shell: document.getElementById("settingsEditor-shell").value,
         shellArgs: document.getElementById("settingsEditor-shellArgs").value,
+        useWsl: isWslSelected,
+        wslDistro: selectedDistro,
         cwd: document.getElementById("settingsEditor-cwd").value,
         env: document.getElementById("settingsEditor-env").value,
         username: document.getElementById("settingsEditor-username").value,

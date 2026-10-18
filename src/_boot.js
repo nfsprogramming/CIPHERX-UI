@@ -38,6 +38,7 @@ const path = require("path");
 const url = require("url");
 const fs = require("fs");
 const which = require("which");
+const wsl = require("./wsl.js");
 const Terminal = require("./classes/terminal.class.js").Terminal;
 
 ipc.on("log", (e, type, content) => {
@@ -77,6 +78,8 @@ if (!fs.existsSync(settingsFile)) {
     fs.writeFileSync(settingsFile, JSON.stringify({
         shell: (process.platform === "win32") ? "powershell.exe" : "bash",
         shellArgs: '',
+        useWsl: false,
+        wslDistro: "Ubuntu",
         cwd: electron.app.getPath("userData"),
         keyboard: "en-US",
         theme: identity.defaultTheme || "cipherx",
@@ -225,15 +228,36 @@ function createWindow(settings) {
 app.on('ready', async () => {
     signale.pending(`Loading settings file...`);
     let settings = require(settingsFile);
+
+    if (wsl.isWslTarget(settings)) {
+        settings.shell = "wsl.exe";
+        if (!settings.shellArgs || settings.shellArgs.trim() === "") {
+            settings.shellArgs = `-d ${settings.wslDistro || wsl.getDefaultDistro()}`;
+        }
+    }
+
     signale.pending(`Resolving shell path...`);
-    settings.shell = await which(settings.shell).catch(e => { throw(e) });
+    settings.shell = await which(settings.shell).catch(e => {
+        if (wsl.isWslTarget(settings)) {
+            return "wsl.exe";
+        }
+        throw(e);
+    });
     signale.info(`Shell found at ${settings.shell}`);
     signale.success(`Settings loaded!`);
 
     if (!require("fs").existsSync(settings.cwd)) throw new Error("Configured cwd path does not exist.");
 
     // See #366
-    let cleanEnv = await require("shell-env")(settings.shell).catch(e => { throw e; });
+    let cleanEnv;
+    if (wsl.isWslTarget(settings)) {
+        cleanEnv = Object.assign({}, process.env);
+    } else {
+        cleanEnv = await require("shell-env")(settings.shell).catch(e => {
+            signale.warn("shell-env probe failed, using process.env: " + e.message);
+            return Object.assign({}, process.env);
+        });
+    }
 
     Object.assign(cleanEnv, {
         TERM: "xterm-256color",
@@ -248,6 +272,8 @@ app.on('ready', async () => {
         role: "server",
         shell: settings.shell,
         params: settings.shellArgs || '',
+        useWsl: wsl.isWslTarget(settings),
+        wslDistro: settings.wslDistro || wsl.getDefaultDistro(),
         cwd: settings.cwd,
         env: cleanEnv,
         port: settings.port || 3000
@@ -303,6 +329,8 @@ app.on('ready', async () => {
                 role: "server",
                 shell: settings.shell,
                 params: settings.shellArgs || '',
+                useWsl: wsl.isWslTarget(settings),
+                wslDistro: settings.wslDistro || wsl.getDefaultDistro(),
                 cwd: tty.tty._cwd || settings.cwd,
                 env: cleanEnv,
                 port: port

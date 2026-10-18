@@ -4,6 +4,7 @@ class FilesystemDisplay {
 
         const fs = require("fs");
         const path = require("path");
+        const wsl = require("../wsl.js");
         this.cwd = [];
         this.cwd_path = null;
         this.iconcolor = `rgb(${window.theme.r}, ${window.theme.g}, ${window.theme.b})`;
@@ -312,7 +313,11 @@ class FilesystemDisplay {
                                 electron.shell.openPath(fsDisp.cwd[${blockIndex}].path);
                                 electronWin.minimize();
                             } else if (window.keyboard.container.dataset.isShiftOn == "true") {
-                                window.term[window.currentTerm].write("\\""+fsDisp.cwd[${blockIndex}].path+"\\"");
+                                let p = fsDisp.cwd[${blockIndex}].path;
+                                if (window.term[window.currentTerm] && window.term[window.currentTerm].isWsl) {
+                                    p = wsl.toWslPath(p);
+                                }
+                                window.term[window.currentTerm].write("\\""+p+"\\"");
                             } else {
                           `.replace(/\n+ */g, ''); // Minify
 
@@ -326,23 +331,38 @@ class FilesystemDisplay {
                     } else if (e.type === "up") {
                         cmd = `window.term[window.currentTerm].writelr("cd ..")`;
                     } else if (e.type === "disk" || e.type === "rom" || e.type === "usb") {
-                        if (process.platform === "win32") {
+                        if (window.term[window.currentTerm] && window.term[window.currentTerm].isWsl) {
+                            let drive = e.path.replace(/[^A-Za-z]/g, '').toLowerCase();
+                            cmd = `window.term[window.currentTerm].writelr("cd /mnt/${drive}")`;
+                        } else if (process.platform === "win32") {
                             cmd = `window.term[window.currentTerm].writelr("${e.path.replace(/\\/g, '')}")`;
                         } else {
                             cmd = `window.term[window.currentTerm].writelr("cd \\"${e.path.replace(/\\/g, '')}\\"")`;
                         }
                     } else {
-                        cmd = `window.term[window.currentTerm].write("\\""+fsDisp.cwd[${blockIndex}].path+"\\"")`;
+                        let p = (window.term[window.currentTerm] && window.term[window.currentTerm].isWsl) ? wsl.toWslPath(e.path) : e.path;
+                        cmd = `window.term[window.currentTerm].write("\\"${p.replace(/\\/g, '\\\\')}\\"")`;
                     }
                 } else {
                     if (e.type === "dir" || e.type.endsWith("Dir")) {
-                        cmd = `window.fsDisp.readFS(fsDisp.cwd[${blockIndex}].path)`;
+                        if (window.term[window.currentTerm] && window.term[window.currentTerm].isWsl) {
+                            let targetWsl = wsl.toWslPath(e.path);
+                            cmd = `window.term[window.currentTerm].writelr("cd \\"${targetWsl}\\""); window.fsDisp.readFS("${e.path.replace(/\\/g, '\\\\')}")`;
+                        } else {
+                            cmd = `window.term[window.currentTerm].writelr("cd \\""+fsDisp.cwd[${blockIndex}].name+"\\""); window.fsDisp.readFS("${e.path.replace(/\\/g, '\\\\')}")`;
+                        }
                     } else if (e.type === "up") {
-                        cmd = `window.fsDisp.readFS(path.resolve(window.fsDisp.dirpath, ".."))`;
+                        cmd = `window.term[window.currentTerm].writelr("cd .."); window.fsDisp.readFS(path.resolve(window.fsDisp.dirpath, ".."))`;
                     } else if (e.type === "disk" || e.type === "rom" || e.type === "usb") {
-                        cmd = `window.fsDisp.readFS("${e.path.replace(/\\/g, '')}")`;
+                        if (window.term[window.currentTerm] && window.term[window.currentTerm].isWsl) {
+                            let drive = e.path.replace(/[^A-Za-z]/g, '').toLowerCase();
+                            cmd = `window.term[window.currentTerm].writelr("cd /mnt/${drive}"); window.fsDisp.readFS("${e.path.replace(/\\/g, '')}")`;
+                        } else {
+                            cmd = `window.fsDisp.readFS("${e.path.replace(/\\/g, '')}")`;
+                        }
                     } else {
-                        cmd = `window.term[window.currentTerm].write("\\""+fsDisp.cwd[${blockIndex}].path+"\\"")`;
+                        let p = (window.term[window.currentTerm] && window.term[window.currentTerm].isWsl) ? wsl.toWslPath(e.path) : e.path;
+                        cmd = `window.term[window.currentTerm].write("\\"${p.replace(/\\/g, '\\\\')}\\"")`;
                     }
                 }
 
