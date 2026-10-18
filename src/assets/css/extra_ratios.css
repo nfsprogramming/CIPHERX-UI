@@ -1,12 +1,26 @@
 /* Support for other screen ratios than 16:9 */
-@media (aspect-ratio: 16/10) {
+@media (aspect-ratio: 16/10), (min-aspect-ratio: 15/10) and (max-aspect-ratio: 17/10) {
     section#filesystem > h3.title {
-        width: 43.5vw;
+        width: 32vw;
+    }
+    section#filesystem {
+        width: 32vw;
+        margin-left: 0.5vw;
+        margin-right: 0.5vw;
+    }
+    div#fs_disp_container {
+        width: 31.5vw;
+    }
+
+    section#keyboard {
+        width: 48.5vw;
+        margin-right: calc(17.5% + 0.5vw);
     }
 
     div.keyboard_key {
-        height: 2.5vw;
-        min-width: 2.5vw;
+        height: 2.25vw;
+        min-width: 2.25vw;
+        margin: 0vh 0.2vw;
     }
     div.keyboard_row:last-child {
         left: 0.8vh;
@@ -15,12 +29,13 @@
         white-space: nowrap;
     }
     div.keyboard_row:last-child div:first-child {
-        width: 6.5vh;
-        min-width: 6.5vh;
+        width: 6vh;
+        min-width: 6vh;
     }
     div.keyboard_row:last-child div#keyboard_spacebar {
-        width: 45vh;
-        min-width: 45vh;
+        width: 32vh;
+        min-width: 32vh;
+        max-width: 20vw;
     }
     div.keyboard_row#row_2 > div.keyboard_enter {
         top: -0.9vh;
@@ -46,7 +61,7 @@
     }
 
     div#mod_conninfo canvas {
-        height: 10vh;
+        height: 7.5vh;
     }
 }
 
