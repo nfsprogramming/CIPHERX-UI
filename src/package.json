@@ -1,8 +1,8 @@
 {
   "name": "cipherx-ui",
-  "productName": "CIPHERX",
+  "productName": "NFS CIPHERX",
   "version": "1.0.0",
-  "description": "CIPHERX sci-fi interface and cybersecurity workbench",
+  "description": "NFS CIPHERX sci-fi interface and cybersecurity workbench",
   "keywords": [
     "desktop",
     "sci-fi",
@@ -16,14 +16,14 @@
   "main": "_boot.js",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/GitSquared/edex-ui.git"
+    "url": "git+https://github.com/NFS-Programming/nfs-cipherx.git"
   },
-  "author": "NFS Programming (based on eDEX-UI by Gabriel SAILLARD)",
+  "author": "NFS Programming",
   "license": "GPL-3.0",
   "bugs": {
-    "url": "https://github.com/GitSquared/edex-ui/issues"
+    "url": "https://github.com/NFS-Programming/nfs-cipherx/issues"
   },
-  "homepage": "https://github.com/GitSquared/edex-ui#readme",
+  "homepage": "https://github.com/NFS-Programming/nfs-cipherx#readme",
   "dependencies": {
     "@electron/remote": "^1.2.2",
     "augmented-ui": "^1.1.2",

@@ -18,6 +18,7 @@ function getCipherx() {
 
 class CipherxWorkspace {
     constructor() {
+        window.activeCipherxWorkspace = this;
         if (document.getElementById("modal_cipherx_workspace")) {
             return;
         }
@@ -162,6 +163,9 @@ class CipherxWorkspace {
             this.renderToolDetail(this.selectedToolId);
             this.renderDiagnostics();
             this.renderEnvironment();
+            if (window.audioManager && window.audioManager.scan) {
+                try { window.audioManager.scan.play(); } catch(_) {}
+            }
         } catch (err) {
             console.error("Failed to load CIPHERX data:", err);
             const listEl = document.getElementById("cxw-tool-list");
@@ -202,6 +206,9 @@ class CipherxWorkspace {
     }
 
     handleSearch(query) {
+        if (window.audioManager && window.audioManager.stdin) {
+            try { window.audioManager.stdin.play(); } catch(_) {}
+        }
         this.currentSearch = (query || "").trim().toLowerCase();
         this.renderToolList();
     }
@@ -385,7 +392,7 @@ class CipherxWorkspace {
             window.audioManager.denied.play();
         }
 
-        const cmd = `cipherx run ${toolId} --help`;
+        const cmd = `cipherx run ${toolId} -- --help`;
 
         new Modal({
             type: "warning",
@@ -409,7 +416,7 @@ class CipherxWorkspace {
 
     executeCommand(cmd) {
         // Dismiss confirmation modal
-        const modalKeys = Object.keys(window.modals);
+        const modalKeys = Object.keys(window.modals || {});
         if (modalKeys.length > 0) {
             const lastId = modalKeys[modalKeys.length - 1];
             if (window.modals[lastId] && typeof window.modals[lastId].close === "function") {
@@ -420,11 +427,15 @@ class CipherxWorkspace {
         // Close workspace to reveal terminal
         this.close();
 
-        // Send to active terminal
-        if (window.term && window.term[window.currentTerm]) {
-            window.term[window.currentTerm].writelr(cmd);
-            window.term[window.currentTerm].term.focus();
-        }
+        // Send to active terminal with proper focus
+        setTimeout(() => {
+            if (window.term && window.term[window.currentTerm]) {
+                window.term[window.currentTerm].writelr(cmd);
+                if (window.term[window.currentTerm].term && typeof window.term[window.currentTerm].term.focus === "function") {
+                    window.term[window.currentTerm].term.focus();
+                }
+            }
+        }, 120);
     }
 
     renderDiagnostics() {
@@ -471,11 +482,25 @@ class CipherxWorkspace {
     }
 
     runInTerminal(cmd) {
-        this.close();
-        if (window.term && window.term[window.currentTerm]) {
-            window.term[window.currentTerm].writelr(cmd);
-            window.term[window.currentTerm].term.focus();
+        if (window.audioManager && window.audioManager.granted) {
+            try { window.audioManager.granted.play(); } catch(_) {}
         }
+        Object.keys(window.modals || {}).forEach(id => {
+            try {
+                if (window.modals[id] && typeof window.modals[id].close === "function") {
+                    window.modals[id].close();
+                }
+            } catch (_) {}
+        });
+        this.close();
+        setTimeout(() => {
+            if (window.term && window.term[window.currentTerm]) {
+                window.term[window.currentTerm].writelr(cmd);
+                if (window.term[window.currentTerm].term && typeof window.term[window.currentTerm].term.focus === "function") {
+                    window.term[window.currentTerm].term.focus();
+                }
+            }
+        }, 120);
     }
 
     close() {

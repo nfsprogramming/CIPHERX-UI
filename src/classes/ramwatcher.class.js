@@ -39,41 +39,58 @@ class RAMwatcher {
         if (this.currentlyUpdating) return;
         this.currentlyUpdating = true;
         window.si.mem().then(data => {
-            if (data.free+data.used !== data.total) throw("RAM Watcher Error: Bad memory values");
+            try {
+                if (!data || !data.total) return;
 
-            // Convert the data for the 440-points grid
-            let active = Math.round((440*data.active)/data.total);
-            let available = Math.round((440*(data.available-data.free))/data.total);
+                let total = data.total || 1;
+                let activeBytes = (typeof data.active === "number") ? data.active : (data.used || 0);
+                let availableBytes = (typeof data.available === "number") ? data.available : (data.free || 0);
 
-            // Update grid
-            this.points.slice(0, active).forEach(domPoint => {
-                if (domPoint.attributes.class.value !== "mod_ramwatcher_point active") {
-                    domPoint.setAttribute("class", "mod_ramwatcher_point active");
+                // Convert the data for the 440-points grid
+                let active = Math.min(440, Math.max(0, Math.round((440 * activeBytes) / total)));
+                let available = Math.min(440 - active, Math.max(0, Math.round((440 * (availableBytes - (data.free || 0))) / total)));
+
+                // Update grid
+                this.points.slice(0, active).forEach(domPoint => {
+                    if (domPoint && domPoint.getAttribute("class") !== "mod_ramwatcher_point active") {
+                        domPoint.setAttribute("class", "mod_ramwatcher_point active");
+                    }
+                });
+                this.points.slice(active, active+available).forEach(domPoint => {
+                    if (domPoint && domPoint.getAttribute("class") !== "mod_ramwatcher_point available") {
+                        domPoint.setAttribute("class", "mod_ramwatcher_point available");
+                    }
+                });
+                this.points.slice(active+available, this.points.length).forEach(domPoint => {
+                    if (domPoint && domPoint.getAttribute("class") !== "mod_ramwatcher_point free") {
+                        domPoint.setAttribute("class", "mod_ramwatcher_point free");
+                    }
+                });
+
+                // Update info text
+                let totalGiB = Math.round((total / 1073742000) * 10) / 10;
+                let usedGiB = Math.round((activeBytes / 1073742000) * 10) / 10;
+                let infoEl = document.getElementById("mod_ramwatcher_info");
+                if (infoEl) infoEl.innerText = `USING ${usedGiB} OUT OF ${totalGiB} GiB`;
+
+                // Update swap indicator
+                let swapBar = document.getElementById("mod_ramwatcher_swapbar");
+                let swapText = document.getElementById("mod_ramwatcher_swaptext");
+                if (swapBar && swapText) {
+                    let swapTotal = data.swaptotal || 0;
+                    let swapUsed = data.swapused || 0;
+                    if (swapTotal > 0) {
+                        swapBar.value = Math.round((swapUsed / swapTotal) * 100);
+                        swapText.innerText = (Math.round((swapUsed / 1073742000) * 10) / 10) + " GiB";
+                    } else {
+                        swapBar.value = 0;
+                        swapText.innerText = "0.0 GiB";
+                    }
                 }
-            });
-            this.points.slice(active, active+available).forEach(domPoint => {
-                if (domPoint.attributes.class.value !== "mod_ramwatcher_point available") {
-                    domPoint.setAttribute("class", "mod_ramwatcher_point available");
-                }
-            });
-            this.points.slice(active+available, this.points.length).forEach(domPoint => {
-                if (domPoint.attributes.class.value !== "mod_ramwatcher_point free") {
-                    domPoint.setAttribute("class", "mod_ramwatcher_point free");
-                }
-            });
-
-            // Update info text
-            let totalGiB = Math.round((data.total/1073742000)*10)/10; // 1073742000 bytes = 1 Gibibyte (GiB), the *10 is to round to .1 decimal
-            let usedGiB = Math.round((data.active/1073742000)*10)/10;
-            document.getElementById("mod_ramwatcher_info").innerText = `USING ${usedGiB} OUT OF ${totalGiB} GiB`;
-
-            // Update swap indicator
-            let usedSwap = Math.round((100*data.swapused)/data.swaptotal);
-            document.getElementById("mod_ramwatcher_swapbar").value = usedSwap || 0;
-
-            let usedSwapGiB = Math.round((data.swapused/1073742000)*10)/10;
-            document.getElementById("mod_ramwatcher_swaptext").innerText = `${usedSwapGiB} GiB`;
-
+            } finally {
+                this.currentlyUpdating = false;
+            }
+        }).catch(() => {
             this.currentlyUpdating = false;
         });
     }

@@ -286,6 +286,8 @@ class Terminal {
 
                     // 2. Paste: Ctrl+V or Ctrl+Shift+V
                     if (key === "v" || key === "V" || e.code === "KeyV") {
+                        if (typeof e.preventDefault === "function") e.preventDefault();
+                        if (typeof e.stopPropagation === "function") e.stopPropagation();
                         this.clipboard.paste();
                         return false;
                     }
@@ -299,6 +301,8 @@ class Terminal {
 
                 // 4. Shift+Insert (classic terminal paste)
                 if (isShift && !isCtrlOrMeta && !isAlt && (key === "Insert" || e.code === "Insert")) {
+                    if (typeof e.preventDefault === "function") e.preventDefault();
+                    if (typeof e.stopPropagation === "function") e.stopPropagation();
                     this.clipboard.paste();
                     return false;
                 }
@@ -340,6 +344,21 @@ class Terminal {
             this.socket.onopen = () => {
                 let attachAddon = new AttachAddon(this.socket);
                 this.term.loadAddon(attachAddon);
+                this.term.onKey(e => {
+                    if (window.audioManager && (!window.settings || window.settings.audio !== false) && (!window.settings || !window.settings.disableFeedbackAudio) && window.passwordMode !== "true" && window.passwordMode !== true) {
+                        if (e.domEvent.key === "Enter") {
+                            if (window.audioManager.granted) window.audioManager.granted.play();
+                        } else if (e.domEvent.key === "Backspace") {
+                            if (window.audioManager.denied) window.audioManager.denied.play();
+                        } else if (e.domEvent.key === "Tab") {
+                            if (window.audioManager.panels) window.audioManager.panels.play();
+                        } else if (e.domEvent.key === "Escape") {
+                            if (window.audioManager.alarm) window.audioManager.alarm.play();
+                        } else {
+                            if (window.audioManager.stdin) window.audioManager.stdin.play();
+                        }
+                    }
+                });
                 this.fit();
             };
             this.socket.onerror = e => {throw JSON.stringify(e)};
@@ -354,8 +373,9 @@ class Terminal {
                 let d = Date.now();
 
                 if (d - this.lastSoundFX > 30) {
-                    if(window.passwordMode == "false")
-                        window.audioManager.stdout.play();
+                    if (window.audioManager && window.audioManager.stdout && window.passwordMode !== "true" && window.passwordMode !== true && (!window.settings || !window.settings.disableFeedbackAudio)) {
+                        try { window.audioManager.stdout.play(); } catch(_) {}
+                    }
                     this.lastSoundFX = d;
                 }
                 if (d - this.lastRefit > 10000) {
@@ -447,6 +467,11 @@ class Terminal {
                 }
             };
             parent.addEventListener("contextmenu", handleContextMenu, true);
+            parent.addEventListener("paste", e => {
+                e.preventDefault();
+                e.stopPropagation();
+                this.clipboard.paste();
+            }, true);
 
             const textarea = parent.querySelector(".xterm-helper-textarea");
             if (textarea) {
@@ -515,8 +540,17 @@ class Terminal {
                     return true;
                 },
                 paste: () => {
+                    let now = Date.now();
                     let text = clipboard.readText();
                     if (!text) return false;
+
+                    // Deduplicate rapid dual-event pastes (e.g. keydown + globalShortcut / native paste within 300ms)
+                    if (this._lastPasteTime && (now - this._lastPasteTime < 300) && text === this._lastPasteText) {
+                        return false;
+                    }
+                    this._lastPasteTime = now;
+                    this._lastPasteText = text;
+
                     // Sanitize multiline text: normalize \r\n and \n to \r for raw PTY
                     text = text.replace(/\r\n/g, "\r").replace(/\n/g, "\r");
                     this.write(text);
@@ -554,13 +588,14 @@ class Terminal {
 
             this._disableCWDtracking = false;
             this._getTtyCWD = tty => {
-                return new Promise((resolve, reject) => {
+                return new Promise(resolve => {
+                    if (!tty) return resolve(opts.cwd || (process.platform === "win32" ? process.env.USERPROFILE : process.env.HOME) || process.cwd());
                     let pid = tty._pid;
                     switch(require("os").type()) {
                         case "Linux":
                             require("fs").readlink(`/proc/${pid}/cwd`, (e, cwd) => {
                                 if (e !== null) {
-                                    reject(e);
+                                    resolve(tty._cwd || opts.cwd || process.cwd());
                                 } else {
                                     resolve(cwd);
                                 }
@@ -569,33 +604,51 @@ class Terminal {
                         case "Darwin":
                             require("child_process").exec(`lsof -a -d cwd -p ${pid} | tail -1 | awk '{ for (i=9; i<=NF; i++) printf "%s ", $i }'`, (e, cwd) => {
                                 if (e !== null) {
-                                    reject(e);
+                                    resolve(tty._cwd || opts.cwd || process.cwd());
                                 } else {
                                     resolve(cwd.trim());
                                 }
                             });
                             break;
+                        case "Windows_NT":
+                            if (tty && tty._cwd) {
+                                resolve(tty._cwd);
+                            } else {
+                                resolve(opts.cwd || process.env.USERPROFILE || process.cwd());
+                            }
+                            break;
                         default:
-                            reject("Unsupported OS");
+                            resolve(opts.cwd || (process.platform === "win32" ? process.env.USERPROFILE : process.env.HOME) || process.cwd());
                     }
                 });
             };
             this._getTtyProcess = tty => {
-                return new Promise((resolve, reject) => {
+                return new Promise(resolve => {
+                    if (!tty) return resolve("");
                     let pid = tty._pid;
                     switch(require("os").type()) {
                         case "Linux":
                         case "Darwin":
                             require("child_process").exec(`ps -o comm --no-headers --sort=+pid -g ${pid} | tail -1`, (e, proc) => {
                                 if (e !== null) {
-                                    reject(e);
+                                    resolve("");
                                 } else {
                                     resolve(proc.trim());
                                 }
                             });
                             break;
+                        case "Windows_NT":
+                            if (tty && tty.process) {
+                                resolve(tty.process);
+                            } else if (tty && tty._process) {
+                                resolve(tty._process);
+                            } else {
+                                const shellName = (opts && opts.shell) ? require("path").basename(opts.shell) : "powershell.exe";
+                                resolve(shellName);
+                            }
+                            break;
                         default:
-                            reject("Unsupported OS");
+                            resolve("");
                     }
                 });
             };
@@ -666,6 +719,7 @@ class Terminal {
                 cwd: opts.cwd || process.env.PWD,
                 env: opts.env || process.env
             });
+            this.tty._cwd = opts.cwd || (process.platform === "win32" ? process.env.USERPROFILE : process.env.HOME) || process.cwd();
 
             this.tty.onExit((code, signal) => {
                 this._closed = true;
@@ -687,11 +741,10 @@ class Terminal {
                 switch(args[0]) {
                     case "Renderer startup":
                         this.renderer = e.sender;
-                        if (!this._disableCWDtracking && this.tty._cwd) {
+                        if (this.tty._cwd) {
                             this.renderer.send("terminal_channel-"+this.port, "New cwd", this.tty._cwd);
-                        }
-                        if (this._disableCWDtracking) {
-                            this.renderer.send("terminal_channel-"+this.port, "Fallback cwd", opts.cwd || process.env.PWD);
+                        } else {
+                            this.renderer.send("terminal_channel-"+this.port, "Fallback cwd", opts.cwd || process.env.PWD || process.cwd());
                         }
                         break;
                     case "Resize":

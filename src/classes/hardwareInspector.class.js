@@ -31,13 +31,19 @@ class HardwareInspector {
     updateInfo() {
         window.si.system().then(d => {
             window.si.chassis().then(e => {
-                document.getElementById("mod_hardwareInspector_manufacturer").innerText = this._trimDataString(d.manufacturer);
-                document.getElementById("mod_hardwareInspector_model").innerText = this._trimDataString(d.model, d.manufacturer, e.type);
-                document.getElementById("mod_hardwareInspector_chassis").innerText = e.type;
-            });
-        });
+                d = d || { manufacturer: "System", model: "PC" };
+                e = e || { type: "Notebook" };
+                let mfgEl = document.getElementById("mod_hardwareInspector_manufacturer");
+                let modelEl = document.getElementById("mod_hardwareInspector_model");
+                let chassisEl = document.getElementById("mod_hardwareInspector_chassis");
+                if (mfgEl) mfgEl.innerText = this._trimDataString(d.manufacturer || "System");
+                if (modelEl) modelEl.innerText = this._trimDataString(d.model || "PC", d.manufacturer, e.type);
+                if (chassisEl) chassisEl.innerText = e.type || "Notebook";
+            }).catch(() => {});
+        }).catch(() => {});
     }
     _trimDataString(str, ...filters) {
+        if (!str || typeof str !== "string") return "System";
         return str.trim().split(" ").filter(word => {
             if (typeof filters !== "object") return true;
 

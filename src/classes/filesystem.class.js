@@ -4,14 +4,34 @@ class FilesystemDisplay {
 
         const fs = require("fs");
         const path = require("path");
-        const wsl = require("../wsl.js");
+        const wsl = (typeof window !== "undefined" && window.wsl) ? window.wsl : (function() {
+            try {
+                return require(path.join(__dirname, "wsl.js"));
+            } catch(e) {
+                try {
+                    return require("./wsl.js");
+                } catch(e2) {
+                    return {
+                        isAvailable: () => false,
+                        getDistros: () => [],
+                        getDefaultDistro: () => null,
+                        toWslPath: p => p,
+                        toWinPath: p => p,
+                        isWslTarget: () => false
+                    };
+                }
+            }
+        })();
+        const settingsDir = (typeof window !== "undefined" && window.settingsDir) || (window.remote && window.remote.app && window.remote.app.getPath("userData")) || "";
+        const themesDir = (typeof window !== "undefined" && window.themesDir) || (settingsDir ? path.join(settingsDir, "themes") : "");
+        const keyboardsDir = (typeof window !== "undefined" && window.keyboardsDir) || (settingsDir ? path.join(settingsDir, "keyboards") : "");
         this.cwd = [];
         this.cwd_path = null;
         this.iconcolor = `rgb(${window.theme.r}, ${window.theme.g}, ${window.theme.b})`;
         this._formatBytes = (a,b) => {if(0==a)return"0 Bytes";var c=1024,d=b||2,e=["Bytes","KB","MB","GB","TB","PB","EB","ZB","YB"],f=Math.floor(Math.log(a)/Math.log(c));return parseFloat((a/Math.pow(c,f)).toFixed(d))+" "+e[f]};
         this.fileIconsMatcher = require("./assets/misc/file-icons-match.js");
         this.icons = require("./assets/icons/file-icons.json");
-        this.edexIcons = {
+        this.cipherxIcons = {
             theme: {
                 width: 24,
                 height: 24,
@@ -41,12 +61,18 @@ class FilesystemDisplay {
 
         const container = document.getElementById(opts.parentId);
         container.innerHTML = `
-            <h3 class="title"><p>FILESYSTEM</p><p id="fs_disp_title_dir"></p></h3>
+            <h3 class="title fs-tabs-header">
+                <span class="fs-tab-btn active" id="fs_tab_files" onclick="window.switchFsPanel('files')"><span class="tab-glyph">&#128193;</span> FILESYSTEM</span>
+                <span class="fs-tab-btn" id="fs_tab_nfs" onclick="window.switchFsPanel('nfs')"><span class="tab-glyph">&#9889;</span> WELCOME NFS</span>
+                <p id="fs_disp_title_dir"></p>
+            </h3>
             <div id="fs_disp_container">
             </div>
             <div id="fs_space_bar">
                 <h1>EXIT DISPLAY</h1>
                 <h3>Calculating available space...</h3><progress value="100" max="100"></progress>
+            </div>
+            <div id="nfs_welcome_container" style="display: none;">
             </div>`;
         this.filesContainer = document.getElementById("fs_disp_container");
         this.space_bar = {
@@ -59,6 +85,99 @@ class FilesystemDisplay {
         this._noTracking = false;
         this._runNextTick = false;
         this._reading = false;
+
+        this.renderNfsWelcome = () => {
+            const nfsContainer = document.getElementById("nfs_welcome_container");
+            if (!nfsContainer) return;
+            const ident = (typeof identity !== "undefined") ? identity : { developer: "NFS Programming", productName: "CIPHERX", version: "1.0.0" };
+            nfsContainer.innerHTML = `
+            <div class="nfs-welcome-card">
+                <div class="nfs-welcome-header">
+                    <div class="nfs-avatar-box">
+                        <span class="nfs-avatar-glyph">&#9889;</span>
+                    </div>
+                    <div class="nfs-header-meta">
+                        <div class="nfs-title-row">
+                            <h2>OPERATOR: NFS</h2>
+                            <span class="nfs-clearance-badge">LEVEL 5 ROOT CLEARANCE</span>
+                            <span class="nfs-status-pill online">ONLINE // ACTIVE</span>
+                        </div>
+                        <div class="nfs-sub-row">
+                            <span>DEVELOPER: ${ident.developer} &bull; ${ident.productName} v${ident.version}</span>
+                            <span class="nfs-host-tag">ACER PREDATOR // WIN11-X64</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="nfs-grid">
+                    <div class="nfs-panel">
+                        <div class="nfs-panel-title">&#128187; HOST ARCHITECTURE</div>
+                        <div class="nfs-kv"><span>OPERATOR:</span> <strong>NFS Photographer</strong></div>
+                        <div class="nfs-kv"><span>HARDWARE:</span> <strong>Acer Predator Helios</strong></div>
+                        <div class="nfs-kv"><span>PROCESSOR:</span> <strong>Intel® Core™ i7-14700HX</strong></div>
+                        <div class="nfs-kv"><span>GRAPHICS:</span> <strong>NVIDIA® GeForce RTX™</strong></div>
+                        <div class="nfs-kv"><span>SYSTEM MEMORY:</span> <strong>16 GB High-Speed DDR5</strong></div>
+                        <div class="nfs-kv"><span>OPERATING SYSTEM:</span> <strong>Windows 11 Pro 64-bit</strong></div>
+                    </div>
+
+                    <div class="nfs-panel">
+                        <div class="nfs-panel-title">&#128737; CIPHERX SECURITY CORE</div>
+                        <div class="nfs-kv"><span>CORE ENGINE:</span> <strong>Rust Native Core v0.1.0</strong></div>
+                        <div class="nfs-kv"><span>ENVIRONMENT:</span> <strong>${ident.productName} v${ident.version}</strong></div>
+                        <div class="nfs-kv"><span>REGISTRY:</span> <strong>12 Real Security Tools Indexed</strong></div>
+                        <div class="nfs-kv"><span>SANDBOX POLICY:</span> <strong style="color: #3fb950;">Non-Root Unprivileged (Safe)</strong></div>
+                        <div class="nfs-kv"><span>LINUX SUBSYSTEM:</span> <strong>WSL2 Ubuntu Integration Ready</strong></div>
+                        <div class="nfs-kv"><span>TERMINAL PTY:</span> <strong>PowerShell / WSL Multi-Tab</strong></div>
+                    </div>
+                </div>
+
+                <div class="nfs-actions-deck">
+                    <button class="nfs-btn primary" onclick="if(window.audioManager&&window.audioManager.granted)window.audioManager.granted.play(); window.openCipherxWorkspace();">
+                        &#9889; LAUNCH CIPHERX
+                    </button>
+                    <button class="nfs-btn" onclick="if(window.audioManager&&window.audioManager.stdin)window.audioManager.stdin.play(); if(window.term&&window.term[window.currentTerm]){window.term[window.currentTerm].writelr('cipherx doctor'); window.term[window.currentTerm].term.focus();}">
+                        &#129658; RUN DOCTOR SWEEP
+                    </button>
+                    <button class="nfs-btn" onclick="if(window.audioManager&&window.audioManager.folder)window.audioManager.folder.play(); window.switchFsPanel('files');">
+                        &#128193; BROWSE FILESYSTEM
+                    </button>
+                    <button class="nfs-btn" onclick="if(window.audioManager&&window.audioManager.stdin)window.audioManager.stdin.play(); if(window.term&&window.term[window.currentTerm]){window.term[window.currentTerm].writelr('cipherx --help'); window.term[window.currentTerm].term.focus();}">
+                        &#8505; CIPHERX CLI HELP
+                    </button>
+                </div>
+            </div>`;
+        };
+
+        window.switchFsPanel = target => {
+            if (window.audioManager && window.audioManager.folder) {
+                window.audioManager.folder.play();
+            }
+            const tabFiles = document.getElementById("fs_tab_files");
+            const tabNfs = document.getElementById("fs_tab_nfs");
+            const filesContainer = document.getElementById("fs_disp_container");
+            const spaceBar = document.getElementById("fs_space_bar");
+            const nfsContainer = document.getElementById("nfs_welcome_container");
+            const titleDir = document.getElementById("fs_disp_title_dir");
+
+            if (target === "nfs") {
+                if (tabFiles) tabFiles.classList.remove("active");
+                if (tabNfs) tabNfs.classList.add("active");
+                if (filesContainer) filesContainer.style.display = "none";
+                if (spaceBar) spaceBar.style.display = "none";
+                if (nfsContainer) {
+                    nfsContainer.style.display = "block";
+                    this.renderNfsWelcome();
+                }
+                if (titleDir) titleDir.innerText = "OPERATOR HUB // NFS CLEARANCE: ROOT";
+            } else {
+                if (tabFiles) tabFiles.classList.add("active");
+                if (tabNfs) tabNfs.classList.remove("active");
+                if (filesContainer) filesContainer.style.display = "grid";
+                if (spaceBar) spaceBar.style.display = "block";
+                if (nfsContainer) nfsContainer.style.display = "none";
+                if (titleDir) titleDir.innerText = this.dirpath || "";
+            }
+        };
 
         this._timer = setInterval(() => {
             if (this._runNextTick === true) {
@@ -117,8 +236,15 @@ class FilesystemDisplay {
                     }
                 }
             };
+
+            // Immediate initial load so filesystem is never blank
+            if (window.term[num] && window.term[num].cwd) {
+                window.term[num].oncwdchange(window.term[num].cwd);
+            } else if (!this.cwd_path) {
+                let initDir = (window.settings && window.settings.cwd) || (process.platform === "win32" ? process.env.USERPROFILE : process.env.HOME) || process.cwd();
+                this.readFS(initDir);
+            }
         };
-        this.followTab();
 
         this.watchFS = dir => {
             if (this._fsWatcher) {
@@ -132,6 +258,9 @@ class FilesystemDisplay {
         };
 
         this.toggleHidedotfiles = () => {
+            if (window.audioManager && window.audioManager.panels) {
+                try { window.audioManager.panels.play(); } catch(_) {}
+            }
             if (window.settings.hideDotfiles) {
                 container.classList.remove("hideDotfiles");
                 window.settings.hideDotfiles = false;
@@ -142,6 +271,9 @@ class FilesystemDisplay {
         };
 
         this.toggleListview = () => {
+            if (window.audioManager && window.audioManager.panels) {
+                try { window.audioManager.panels.play(); } catch(_) {}
+            }
             if (window.settings.fsListView) {
                 container.classList.remove("list-view");
                 window.settings.fsListView = false;
@@ -153,137 +285,155 @@ class FilesystemDisplay {
 
         this.readFS = async dir => {
             if (this.failed === true || this._reading) return false;
+            if (window.audioManager && window.audioManager.folder) {
+                try { window.audioManager.folder.play(); } catch(_) {}
+            }
             this._reading = true;
 
-            document.getElementById("fs_disp_title_dir").innerText = this.dirpath;
-            this.filesContainer.setAttribute("class", "");
-            this.filesContainer.innerHTML = "";
-            if (this._noTracking) {
-                document.querySelector("section#filesystem > h3.title > p:first-of-type").innerText = "FILESYSTEM - TRACKING FAILED, RUNNING DETACHED FROM TTY";
-            }
+            try {
+                if (process.platform === "win32" && dir.endsWith(":")) dir = dir + "\\";
+                let tcwd = dir;
 
-            if (process.platform === "win32" && dir.endsWith(":")) dir = dir+"\\";
-            let tcwd = dir;
-            let content = await this._asyncFSwrapper.readdir(tcwd).catch(err => {
-                console.warn(err);
-                if (this._noTracking === true && this.dirpath) { // #262
-                    this.setFailedState();
-                    setTimeout(() => {
-                        this.readFS(this.dirpath);
-                    }, 1000);
-                } else {
-                    this.setFailedState();
+                document.getElementById("fs_disp_title_dir").innerText = tcwd;
+                this.filesContainer.setAttribute("class", "");
+                this.filesContainer.innerHTML = "";
+                if (this._noTracking) {
+                    const trackingTitle = document.querySelector("section#filesystem > h3.title > p:first-of-type");
+                    if (trackingTitle) trackingTitle.innerText = "FILESYSTEM - TRACKING FAILED, RUNNING DETACHED FROM TTY";
                 }
-            });
 
-            this.reCalculateDiskUsage(tcwd);
+                let content = await this._asyncFSwrapper.readdir(tcwd).catch(err => {
+                    console.warn("readdir error:", err);
+                    return null;
+                });
 
-            this.cwd = [];
-
-            await new Promise((resolve, reject) => {
-                if (content.length === 0) resolve();
-
-                content.forEach(async (file, i) => {
-                    let fstat = await this._asyncFSwrapper.lstat(path.join(tcwd, file)).catch(e => {
-                        if (!e.message.includes("EPERM") && !e.message.includes("EBUSY")) {
-                            reject();
-                        }
-                    });
-
-                    let e = {
-                        name: window._escapeHtml(file),
-                        path: path.resolve(tcwd, file),
-                        type: "other",
-                        category: "other",
-                        hidden: false
-                    };
-
-                    if (typeof fstat !== "undefined") {
-                        e.lastAccessed = fstat.mtime.getTime();
-
-                        if (fstat.isDirectory()) {
-                            e.category = "dir";
-                            e.type = "dir";
-                        }
-                        if (e.category === "dir" && tcwd === settingsDir && file === "themes") e.type="edex-themesDir";
-                        if (e.category === "dir" && tcwd === settingsDir && file === "keyboards") e.type = "edex-kblayoutsDir";
-
-                        if (fstat.isSymbolicLink()) {
-                            e.category = "symlink";
-                            e.type = "symlink";
-                        }
-
-                        if (fstat.isFile()) {
-                            e.category = "file";
-                            e.type = "file";
-                            e.size = fstat.size;
-                        }
+                if (!Array.isArray(content)) {
+                    if (this._noTracking === true && this.dirpath) {
+                        this.setFailedState();
+                        setTimeout(() => {
+                            this.readFS(this.dirpath);
+                        }, 1000);
                     } else {
-                        e.type = "system";
-                        e.hidden = true;
+                        this.setFailedState();
                     }
+                    return false;
+                }
 
-                    if (e.category === "file" && tcwd === themesDir && file.endsWith(".json")) e.type = "edex-theme";
-                    if (e.category === "file" && tcwd === keyboardsDir && file.endsWith(".json")) e.type = "edex-kblayout";
-                    if (e.category === "file" && tcwd === settingsDir && file === "settings.json") e.type = "edex-settings";
-                    if (e.category === "file" && tcwd === settingsDir && file === "shortcuts.json") e.type = "edex-shortcuts";
+                this.reCalculateDiskUsage(tcwd);
+                this.cwd = [];
 
-                    if (file.startsWith(".")) e.hidden = true;
+                if (content.length > 0) {
+                    const entries = await Promise.all(content.map(async file => {
+                        let fstat;
+                        try {
+                            fstat = await this._asyncFSwrapper.lstat(path.join(tcwd, file));
+                        } catch(e) {
+                            // EPERM, EBUSY, broken symlink or inaccessible file
+                        }
 
-                    this.cwd.push(e);
-                    if (i === content.length-1) resolve();
+                        let e = {
+                            name: window._escapeHtml(file),
+                            path: path.resolve(tcwd, file),
+                            type: "other",
+                            category: "other",
+                            hidden: false
+                        };
+
+                        if (typeof fstat !== "undefined") {
+                            e.lastAccessed = fstat.mtime ? fstat.mtime.getTime() : 0;
+
+                            if (fstat.isDirectory()) {
+                                e.category = "dir";
+                                e.type = "dir";
+                            }
+                            if (e.category === "dir" && tcwd === settingsDir && file === "themes") e.type = "cipherx-themesDir";
+                            if (e.category === "dir" && tcwd === settingsDir && file === "keyboards") e.type = "cipherx-kblayoutsDir";
+
+                            if (fstat.isSymbolicLink()) {
+                                e.category = "symlink";
+                                e.type = "symlink";
+                            }
+
+                            if (fstat.isFile()) {
+                                e.category = "file";
+                                e.type = "file";
+                                e.size = fstat.size;
+                            }
+                        } else {
+                            e.type = "system";
+                            e.hidden = true;
+                        }
+
+                        if (e.category === "file" && tcwd === themesDir && file.endsWith(".json")) e.type = "cipherx-theme";
+                        if (e.category === "file" && tcwd === keyboardsDir && file.endsWith(".json")) e.type = "cipherx-kblayout";
+                        if (e.category === "file" && tcwd === settingsDir && file === "settings.json") e.type = "cipherx-settings";
+                        if (e.category === "file" && tcwd === settingsDir && file === "shortcuts.json") e.type = "cipherx-shortcuts";
+
+                        if (file.startsWith(".")) e.hidden = true;
+                        return e;
+                    }));
+
+                    this.cwd = entries.filter(Boolean);
+                }
+
+                if (this.failed) return false;
+
+                let ordering = {
+                    dir: 0,
+                    symlink: 1,
+                    file: 2,
+                    other: 3
+                };
+
+                this.cwd.sort((a, b) => {
+                    return (ordering[a.category] - ordering[b.category] || a.name.localeCompare(b.name));
                 });
-            }).catch(() => { this.setFailedState() });
 
-            if (this.failed) return false;
-
-            let ordering = {
-                dir: 0,
-                symlink: 1,
-                file: 2,
-                other: 3
-            };
-
-            this.cwd.sort((a, b) => {
-                return (ordering[a.category] - ordering[b.category] || a.name.localeCompare(b.name));
-            });
-
-            this.cwd.splice(0, 0, {
-                name: "Show disks",
-                type: "showDisks"
-            });
-
-            if (tcwd !== "/" && /^[A-Z]:\\$/i.test(tcwd) === false) {
-                this.cwd.splice(1, 0, {
-                    name: "Go up",
-                    type: "up"
+                this.cwd.splice(0, 0, {
+                    name: "Show disks",
+                    type: "showDisks"
                 });
+
+                if (tcwd !== "/" && /^[A-Z]:\\$/i.test(tcwd) === false) {
+                    this.cwd.splice(1, 0, {
+                        name: "Go up",
+                        type: "up"
+                    });
+                }
+
+                this.dirpath = tcwd;
+                await this.render(this.cwd);
+            } catch(err) {
+                console.error("readFS unexpected error:", err);
+            } finally {
+                this._reading = false;
             }
-
-            this.dirpath = tcwd;
-            this.render(this.cwd);
-            this._reading = false;
         };
 
         this.readDevices = async () => {
             if (this.failed === true) return false;
+            if (window.audioManager && window.audioManager.scan) {
+                try { window.audioManager.scan.play(); } catch(_) {}
+            }
 
-            let blocks = await window.si.blockDevices();
+            let blocks = await window.si.blockDevices().catch(() => []);
             let devices = [];
-            blocks.forEach(block => {
-                if (fs.existsSync(block.mount)) {
-                    let type = (block.type === "rom") ? "rom" : "disk";
-                    if (block.removable && block.type !== "rom") {
-                        type = "usb";
-                    }
+            if (Array.isArray(blocks)) {
+                blocks.forEach(block => {
+                    if (block && block.mount && fs.existsSync(block.mount)) {
+                        let type = (block.type === "rom") ? "rom" : "disk";
+                        if (block.removable && block.type !== "rom") {
+                            type = "usb";
+                        }
 
-                    devices.push({
-                        name: (block.label !== "") ? `${block.label} (${block.name})` : `${block.mount} (${block.name})`,
-                        type,
-                        path: block.mount
-                    });
-                }
-            });
+                        devices.push({
+                            name: (block.label) ? `${block.label} (${block.name || block.mount})` : `${block.mount} (${block.name || block.mount})`,
+                            type,
+                            path: block.mount
+                        });
+                    }
+                });
+            }
 
             this.render(devices, true);
         };
@@ -309,11 +459,13 @@ class FilesystemDisplay {
             blockList.forEach((e, blockIndex) => {
                 let hidden = e.hidden ? " hidden" : "";
 
-                let cmdPrefix = `if (window.keyboard.container.dataset.isCtrlOn == "true") {
-                                electron.shell.openPath(fsDisp.cwd[${blockIndex}].path);
-                                electronWin.minimize();
-                            } else if (window.keyboard.container.dataset.isShiftOn == "true") {
-                                let p = fsDisp.cwd[${blockIndex}].path;
+                let cmdPrefix = `if (window.keyboard && window.keyboard.container && window.keyboard.container.dataset.isCtrlOn == "true") {
+                                if (window.fsDisp && window.fsDisp.cwd && window.fsDisp.cwd[${blockIndex}]) {
+                                    electron.shell.openPath(window.fsDisp.cwd[${blockIndex}].path);
+                                    electronWin.minimize();
+                                }
+                            } else if (window.keyboard && window.keyboard.container && window.keyboard.container.dataset.isShiftOn == "true") {
+                                let p = (window.fsDisp && window.fsDisp.cwd && window.fsDisp.cwd[${blockIndex}]) ? window.fsDisp.cwd[${blockIndex}].path : "";
                                 if (window.term[window.currentTerm] && window.term[window.currentTerm].isWsl) {
                                     p = wsl.toWslPath(p);
                                 }
@@ -327,42 +479,46 @@ class FilesystemDisplay {
 
                 if (!this._noTracking) {
                     if (e.type === "dir" || e.type.endsWith("Dir")) {
-                        cmd = `window.term[window.currentTerm].writelr("cd \\""+fsDisp.cwd[${blockIndex}].name+"\\"")`;
+                        cmd = `if(window.audioManager&&window.audioManager.folder)window.audioManager.folder.play(); window.term[window.currentTerm].writelr("cd \\""+(window.fsDisp && window.fsDisp.cwd && window.fsDisp.cwd[${blockIndex}] ? window.fsDisp.cwd[${blockIndex}].name : "")+"\\"")`;
                     } else if (e.type === "up") {
-                        cmd = `window.term[window.currentTerm].writelr("cd ..")`;
+                        cmd = `if(window.audioManager&&window.audioManager.folder)window.audioManager.folder.play(); window.term[window.currentTerm].writelr("cd ..")`;
                     } else if (e.type === "disk" || e.type === "rom" || e.type === "usb") {
                         if (window.term[window.currentTerm] && window.term[window.currentTerm].isWsl) {
                             let drive = e.path.replace(/[^A-Za-z]/g, '').toLowerCase();
-                            cmd = `window.term[window.currentTerm].writelr("cd /mnt/${drive}")`;
+                            cmd = `if(window.audioManager&&window.audioManager.scan)window.audioManager.scan.play(); window.term[window.currentTerm].writelr("cd /mnt/${drive}")`;
                         } else if (process.platform === "win32") {
-                            cmd = `window.term[window.currentTerm].writelr("${e.path.replace(/\\/g, '')}")`;
+                            cmd = `if(window.audioManager&&window.audioManager.scan)window.audioManager.scan.play(); window.term[window.currentTerm].writelr("${e.path.replace(/\\/g, '')}")`;
                         } else {
-                            cmd = `window.term[window.currentTerm].writelr("cd \\"${e.path.replace(/\\/g, '')}\\"")`;
+                            cmd = `if(window.audioManager&&window.audioManager.scan)window.audioManager.scan.play(); window.term[window.currentTerm].writelr("cd \\"${e.path.replace(/\\/g, '')}\\"")`;
                         }
-                    } else {
+                    } else if (e.path) {
                         let p = (window.term[window.currentTerm] && window.term[window.currentTerm].isWsl) ? wsl.toWslPath(e.path) : e.path;
-                        cmd = `window.term[window.currentTerm].write("\\"${p.replace(/\\/g, '\\\\')}\\"")`;
+                        cmd = `if(window.audioManager&&window.audioManager.stdin)window.audioManager.stdin.play(); window.term[window.currentTerm].write("\\"${p.replace(/\\/g, '\\\\')}\\"")`;
+                    } else {
+                        cmd = "";
                     }
                 } else {
                     if (e.type === "dir" || e.type.endsWith("Dir")) {
                         if (window.term[window.currentTerm] && window.term[window.currentTerm].isWsl) {
                             let targetWsl = wsl.toWslPath(e.path);
-                            cmd = `window.term[window.currentTerm].writelr("cd \\"${targetWsl}\\""); window.fsDisp.readFS("${e.path.replace(/\\/g, '\\\\')}")`;
+                            cmd = `if(window.audioManager&&window.audioManager.folder)window.audioManager.folder.play(); window.term[window.currentTerm].writelr("cd \\"${targetWsl}\\""); window.fsDisp.readFS("${e.path.replace(/\\/g, '\\\\')}")`;
                         } else {
-                            cmd = `window.term[window.currentTerm].writelr("cd \\""+fsDisp.cwd[${blockIndex}].name+"\\""); window.fsDisp.readFS("${e.path.replace(/\\/g, '\\\\')}")`;
+                            cmd = `if(window.audioManager&&window.audioManager.folder)window.audioManager.folder.play(); window.term[window.currentTerm].writelr("cd \\""+(window.fsDisp && window.fsDisp.cwd && window.fsDisp.cwd[${blockIndex}] ? window.fsDisp.cwd[${blockIndex}].name : "")+"\\""); window.fsDisp.readFS("${e.path.replace(/\\/g, '\\\\')}")`;
                         }
                     } else if (e.type === "up") {
-                        cmd = `window.term[window.currentTerm].writelr("cd .."); window.fsDisp.readFS(path.resolve(window.fsDisp.dirpath, ".."))`;
+                        cmd = `if(window.audioManager&&window.audioManager.folder)window.audioManager.folder.play(); window.term[window.currentTerm].writelr("cd .."); window.fsDisp.readFS(require("path").resolve(window.fsDisp.dirpath, ".."))`;
                     } else if (e.type === "disk" || e.type === "rom" || e.type === "usb") {
                         if (window.term[window.currentTerm] && window.term[window.currentTerm].isWsl) {
                             let drive = e.path.replace(/[^A-Za-z]/g, '').toLowerCase();
-                            cmd = `window.term[window.currentTerm].writelr("cd /mnt/${drive}"); window.fsDisp.readFS("${e.path.replace(/\\/g, '')}")`;
+                            cmd = `if(window.audioManager&&window.audioManager.scan)window.audioManager.scan.play(); window.term[window.currentTerm].writelr("cd /mnt/${drive}"); window.fsDisp.readFS("${e.path.replace(/\\/g, '')}")`;
                         } else {
-                            cmd = `window.fsDisp.readFS("${e.path.replace(/\\/g, '')}")`;
+                            cmd = `if(window.audioManager&&window.audioManager.scan)window.audioManager.scan.play(); window.fsDisp.readFS("${e.path.replace(/\\/g, '')}")`;
                         }
-                    } else {
+                    } else if (e.path) {
                         let p = (window.term[window.currentTerm] && window.term[window.currentTerm].isWsl) ? wsl.toWslPath(e.path) : e.path;
-                        cmd = `window.term[window.currentTerm].write("\\"${p.replace(/\\/g, '\\\\')}\\"")`;
+                        cmd = `if(window.audioManager&&window.audioManager.stdin)window.audioManager.stdin.play(); window.term[window.currentTerm].write("\\"${p.replace(/\\/g, '\\\\')}\\"")`;
+                    } else {
+                        cmd = "";
                     }
                 }
 
@@ -375,7 +531,7 @@ class FilesystemDisplay {
                 }
 
                 if (e.type === "showDisks") {
-                    cmd = `window.fsDisp.readDevices()`;
+                    cmd = `if(window.audioManager&&window.audioManager.scan)window.audioManager.scan.play(); window.fsDisp.readDevices()`;
                     cmdPrefix = '';
                     cmdSuffix = '';
                 }
@@ -386,17 +542,17 @@ class FilesystemDisplay {
                     cmdSuffix = '';
                 }
 
-                if (e.type === "edex-theme") {
-                    cmd = `window.themeChanger("${e.name.slice(0, -5)}")`;
+                if (e.type === "cipherx-theme") {
+                    cmd = `if(window.audioManager&&window.audioManager.theme)window.audioManager.theme.play(); window.themeChanger("${e.name.slice(0, -5)}")`;
                 }
-                if (e.type === "edex-kblayout") {
-                    cmd = `window.remakeKeyboard("${e.name.slice(0, -5)}")`;
+                if (e.type === "cipherx-kblayout") {
+                    cmd = `if(window.audioManager&&window.audioManager.keyboard)window.audioManager.keyboard.play(); window.remakeKeyboard("${e.name.slice(0, -5)}")`;
                 }
-                if (e.type === "edex-settings") {
-                    cmd = `window.openSettings()`;
+                if (e.type === "cipherx-settings") {
+                    cmd = `if(window.audioManager&&window.audioManager.panels)window.audioManager.panels.play(); window.openSettings()`;
                 }
-                if (e.type === "edex-shortcuts") {
-                    cmd = `window.openShortcutsHelp()`;
+                if (e.type === "cipherx-shortcuts") {
+                    cmd = `if(window.audioManager&&window.audioManager.info)window.audioManager.info.play(); window.openShortcutsHelp()`;
                 }
 
                 let icon = "";
@@ -424,29 +580,29 @@ class FilesystemDisplay {
                     case "usb":
                         icon = this.icons.usb;
                         break;
-                    case "edex-theme":
-                        icon = this.edexIcons.theme;
-                        type = "eDEX-UI theme";
+                    case "cipherx-theme":
+                        icon = this.cipherxIcons.theme;
+                        type = "CIPHERX theme";
                         break;
-                    case "edex-kblayout":
-                        icon = this.edexIcons.kblayout;
-                        type = "eDEX-UI keyboard layout";
+                    case "cipherx-kblayout":
+                        icon = this.cipherxIcons.kblayout;
+                        type = "CIPHERX keyboard layout";
                         break;
-                    case "edex-settings":
-                    case "edex-shortcuts":
-                        icon = this.edexIcons.settings;
-                        type = "eDEX-UI config file";
+                    case "cipherx-settings":
+                    case "cipherx-shortcuts":
+                        icon = this.cipherxIcons.settings;
+                        type = "CIPHERX config file";
                         break;
                     case "system":
-                        icon = this.edexIcons.settings;
+                        icon = this.cipherxIcons.settings;
                         break;
-                    case "edex-themesDir":
-                        icon = this.edexIcons.themesDir;
-                        type = "eDEX-UI themes folder";
+                    case "cipherx-themesDir":
+                        icon = this.cipherxIcons.themesDir;
+                        type = "CIPHERX themes folder";
                         break;
-                    case "edex-kblayoutsDir":
-                        icon = this.edexIcons.kblayoutsDir;
-                        type = "eDEX-UI keyboards folder";
+                    case "cipherx-kblayoutsDir":
+                        icon = this.cipherxIcons.kblayoutsDir;
+                        type = "CIPHERX keyboards folder";
                         break;
                     default:
                         let iconName = this.fileIconsMatcher(e.name);
@@ -506,13 +662,18 @@ class FilesystemDisplay {
 
             // Render animation
             let id = 0;
-            while (this.filesContainer.childNodes[id]) {
+            const delayFn = (typeof _delay === "function") ? _delay : (typeof window._delay === "function" ? window._delay : (ms => new Promise(r => setTimeout(r, ms))));
+            while (this.filesContainer && this.filesContainer.childNodes[id]) {
                 let e = this.filesContainer.childNodes[id];
-                e.setAttribute("class", e.className.replace(" animationWait", ""));
+                if (e.setAttribute && e.className) {
+                    e.setAttribute("class", e.className.replace(" animationWait", ""));
+                }
 
-                if (window.settings.hideDotfiles !== true || e.className.indexOf("hidden") === -1) {
-                    window.audioManager.folder.play();
-                    await _delay(30);
+                if (!window.settings || window.settings.hideDotfiles !== true || (e.className && e.className.indexOf("hidden") === -1)) {
+                    if (window.audioManager && window.audioManager.folder && typeof window.audioManager.folder.play === "function") {
+                        try { window.audioManager.folder.play(); } catch(_) {}
+                    }
+                    await delayFn(15);
                 }
 
                 id++;
@@ -528,12 +689,16 @@ class FilesystemDisplay {
                 this.space_bar.text.innerHTML = "Could not calculate mountpoint usage.";
                 this.space_bar.bar.value = 100;
             }).then(d => {
-                d.forEach(fsBlock => {
-                    if (path.startsWith(fsBlock.mount)) {
-                        this.fsBlock = fsBlock;
-                    }
-                });
-                this.renderDiskUsage(this.fsBlock);
+                if (Array.isArray(d)) {
+                    d.forEach(fsBlock => {
+                        if (fsBlock && fsBlock.mount && path.startsWith(fsBlock.mount)) {
+                            this.fsBlock = fsBlock;
+                        }
+                    });
+                }
+                if (this.fsBlock) {
+                    this.renderDiskUsage(this.fsBlock);
+                }
             });
         };
 
@@ -567,6 +732,9 @@ class FilesystemDisplay {
         }
 
         this.openFile = (name, path, type) => { //Might add text formatting at some point, not now though - Surge
+            if (window.audioManager && window.audioManager.expand) {
+                try { window.audioManager.expand.play(); } catch(_) {}
+            }
             let block;
 
             if (typeof name === "number") {
@@ -655,6 +823,9 @@ class FilesystemDisplay {
         };
 
         this.openMedia = (name, path, type) => {
+            if (window.audioManager && window.audioManager.expand) {
+                try { window.audioManager.expand.play(); } catch(_) {}
+            }
             let block, html;
 
             if (typeof name === "number") {
@@ -754,6 +925,8 @@ class FilesystemDisplay {
                 });
             }
         };
+
+        this.followTab();
     }
 }
 

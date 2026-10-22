@@ -24,35 +24,44 @@ class Toplist {
 
         this.currentlyUpdating = true;
         window.si.processes().then(data => {
-            if (window.settings.excludeThreadsFromToplist === true) {
-                data.list = data.list.sort((a, b) => {
-                    return (a.pid-b.pid);
-                }).filter((e, index, a) => {
-                    let i = a.findIndex(x => x.name === e.name);
-                    if (i !== -1 && i !== index) {
-                        a[i].cpu = a[i].cpu+e.cpu;
-                        a[i].mem = a[i].mem+e.mem;
-                        return false;
-                    }
-                    return true;
-                });
+            try {
+                if (!data || !Array.isArray(data.list)) return;
+
+                let list = data.list.slice();
+                if (window.settings.excludeThreadsFromToplist === true) {
+                    list = list.sort((a, b) => {
+                        return ((a.pid || 0) - (b.pid || 0));
+                    }).filter((e, index, a) => {
+                        let i = a.findIndex(x => x.name === e.name);
+                        if (i !== -1 && i !== index) {
+                            a[i].cpu = (a[i].cpu || 0) + (e.cpu || 0);
+                            a[i].mem = (a[i].mem || 0) + (e.mem || 0);
+                            return false;
+                        }
+                        return true;
+                    });
+                }
+
+                let top5 = list.sort((a, b) => {
+                    return (((b.cpu || 0) - (a.cpu || 0)) * 100 + ((b.mem || 0) - (a.mem || 0)));
+                }).slice(0, 5);
+
+                let table = document.getElementById("mod_toplist_table");
+                if (table) {
+                    table.innerHTML = "";
+                    top5.forEach(proc => {
+                        let el = document.createElement("tr");
+                        el.innerHTML = `<td>${proc.pid || 0}</td>
+                                        <td><strong>${proc.name || "process"}</strong></td>
+                                        <td>${Math.round((proc.cpu || 0) * 10) / 10}%</td>
+                                        <td>${Math.round((proc.mem || 0) * 10) / 10}%</td>`;
+                        table.append(el);
+                    });
+                }
+            } finally {
+                this.currentlyUpdating = false;
             }
-
-            let list = data.list.sort((a, b) => {
-                return ((b.cpu-a.cpu)*100 + b.mem-a.mem);
-            }).splice(0, 5);
-
-            document.querySelectorAll("#mod_toplist_table > tr").forEach(el => {
-                el.remove();
-            });
-            list.forEach(proc => {
-                let el = document.createElement("tr");
-                el.innerHTML = `<td>${proc.pid}</td>
-                                <td><strong>${proc.name}</strong></td>
-                                <td>${Math.round(proc.cpu*10)/10}%</td>
-                                <td>${Math.round(proc.mem*10)/10}%</td>`;
-                document.getElementById("mod_toplist_table").append(el);
-            });
+        }).catch(() => {
             this.currentlyUpdating = false;
         });
     }
@@ -101,26 +110,28 @@ class Toplist {
             if (currentlyUpdating) return;
             currentlyUpdating = true;
             window.si.processes().then(data => {
-                if (window.settings.excludeThreadsFromToplist === true) {
-                    data.list = data.list.sort((a, b) => {
-                        return (a.pid - b.pid);
-                    }).filter((e, index, a) => {
-                        let i = a.findIndex(x => x.name === e.name);
-                        if (i !== -1 && i !== index) {
-                            a[i].cpu = a[i].cpu + e.cpu;
-                            a[i].mem = a[i].mem + e.mem;
-                            return false;
-                        }
-                        return true;
+                try {
+                    if (!data || !Array.isArray(data.list)) return;
+
+                    if (window.settings.excludeThreadsFromToplist === true) {
+                        data.list = data.list.sort((a, b) => {
+                            return ((a.pid || 0) - (b.pid || 0));
+                        }).filter((e, index, a) => {
+                            let i = a.findIndex(x => x.name === e.name);
+                            if (i !== -1 && i !== index) {
+                                a[i].cpu = (a[i].cpu || 0) + (e.cpu || 0);
+                                a[i].mem = (a[i].mem || 0) + (e.mem || 0);
+                                return false;
+                            }
+                            return true;
+                        });
+                    }
+
+                    data.list.forEach(proc => {
+                        proc.runtime = new Date(Date.now() - (Date.parse(proc.started) || Date.now()));
                     });
-                }
 
-                data.list.forEach(proc => {
-                    proc.runtime = new Date(Date.now() - Date.parse(proc.started));
-                });
-
-                currentlyUpdating = false;
-                let list = data.list.sort((a, b) => {
+                    let list = data.list.sort((a, b) => {
                     switch (sortKey) {
                         case "PID":
                             if (ascending) return a.pid - b.pid;
@@ -188,8 +199,13 @@ class Toplist {
                         document.getElementById("processList").append(el);
                     });
                 }
-            });
-        }
+            } finally {
+                currentlyUpdating = false;
+            }
+        }).catch(() => {
+            currentlyUpdating = false;
+        });
+    }
 
         window.keyboard.detach();
         new Modal(

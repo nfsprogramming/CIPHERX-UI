@@ -1,8 +1,8 @@
 {
   "name": "cipherx-ui",
-  "productName": "CIPHERX",
+  "productName": "NFS CIPHERX",
   "version": "1.0.0",
-  "description": "CIPHERX - Unified Cybersecurity Workbench & Sci-Fi Terminal",
+  "description": "NFS CIPHERX - Unified Cybersecurity Workbench & Sci-Fi Terminal",
   "keywords": [
     "desktop",
     "sci-fi",
@@ -15,7 +15,8 @@
   ],
   "main": "src/_boot.js",
   "scripts": {
-    "start": "electron src --nointro",
+    "start": "electron src",
+    "start:fast": "electron src --nointro",
     "install-linux": "npm install && cd src && npm install && ./../node_modules/.bin/electron-rebuild -f -w node-pty && cd ..",
     "preinstall-windows": "npm install --global --production windows-build-tools && npm install --global node-gyp && setx PYTHON \"%USERPROFILE%\\.windows-build-tools\\python27\\python.exe\"",
     "install-windows": "npm install && cd src && npm install && ..\\node_modules\\.bin\\electron-rebuild -f -w node-pty && cd ..",
@@ -29,27 +30,27 @@
     "postbuild-darwin": "rm -R prebuild-src",
     "postbuild-windows": "rmdir /S /Q prebuild-src",
     "test": "node test/phase8_e2e_verification.test.js",
-    "test-all": "node test/phase2_terminal.test.js && node test/phase3_wsl.test.js && node test/phase4_cipherx.test.js && node test/phase5_workspace.test.js && node test/phase6_7_security_settings.test.js && node test/phase8_e2e_verification.test.js",
+    "test-all": "node test/phase2_terminal.test.js && node test/phase3_wsl.test.js && node test/phase4_cipherx.test.js && node test/phase5_workspace.test.js && node test/phase6_7_security_settings.test.js && node test/phase8_e2e_verification.test.js && node test/phase9_native_sysinfo.test.js && node test/phase10_nfs_welcome_and_workspace.test.js && node test/phase11_terminal_cleanliness.test.js",
     "init-file-icons": "git submodule update --init",
     "update-file-icons": "git submodule foreach git pull origin master && node file-icons-generator.js"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/GitSquared/edex-ui.git"
+    "url": "git+https://github.com/NFS-Programming/nfs-cipherx.git"
   },
-  "author": "NFS Programming (based on eDEX-UI by Gabriel SAILLARD)",
+  "author": "NFS Programming",
   "license": "GPL-3.0",
   "bugs": {
-    "url": "https://github.com/GitSquared/edex-ui/issues"
+    "url": "https://github.com/NFS-Programming/nfs-cipherx/issues"
   },
-  "homepage": "https://github.com/GitSquared/edex-ui#readme",
+  "homepage": "https://github.com/NFS-Programming/nfs-cipherx#readme",
   "build": {
     "appId": "com.nfs.cipherx",
-    "productName": "CIPHERX",
-    "publish": "github",
+    "productName": "NFS CIPHERX",
+    "publish": null,
     "asar": true,
     "compression": "normal",
-    "copyright": "Copyright © 2026 NFS Programming (Upstream eDEX-UI © 2017-2021 Gabriel 'Squared' SAILLARD)",
+    "copyright": "Copyright © 2026 NFS Programming",
     "directories": {
       "output": "dist",
       "app": "prebuild-src"

@@ -58,6 +58,13 @@ class Netstat {
     }
     updateInfo() {
         window.si.networkInterfaces().then(async data => {
+            if (!data || !Array.isArray(data) || data.length === 0) {
+                this.iface = null;
+                this.offline = true;
+                let inameEl = document.getElementById("mod_netstat_iname");
+                if (inameEl) inameEl.innerText = "Interface: (offline)";
+                return;
+            }
             let offline = false;
 
             let net = data[0];

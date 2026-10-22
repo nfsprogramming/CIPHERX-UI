@@ -186,8 +186,17 @@ class Keyboard {
 
                         // Keep focus on the terminal
                         if (window.keyboard.linkedToTerm) window.term[window.currentTerm].term.focus();
-                        if(this.container.dataset.passwordMode == "false")
-                            window.audioManager.stdin.play();
+                        if (this.container.dataset.passwordMode !== "true" && window.passwordMode !== "true" && window.passwordMode !== true && window.audioManager) {
+                            if (key.dataset.cmd === "\b" || key.innerText.includes("BACK") || (key.dataset.cmd && key.dataset.cmd.startsWith("ESCAPED|-- BACKSPACE"))) {
+                                if (window.audioManager.denied) window.audioManager.denied.play();
+                            } else if (key.dataset.cmd === "\t" || key.innerText.includes("TAB")) {
+                                if (window.audioManager.panels) window.audioManager.panels.play();
+                            } else if (key.dataset.cmd === "\x1b" || key.innerText.includes("ESC")) {
+                                if (window.audioManager.alarm) window.audioManager.alarm.play();
+                            } else if (window.audioManager.stdin) {
+                                window.audioManager.stdin.play();
+                            }
+                        }
                         e.preventDefault();
                     };
                     key.onmouseup = e => {
@@ -318,8 +327,17 @@ class Keyboard {
 
             // See #516
             if (e.repeat === false || (e.repeat === true && !e.code.startsWith('Shift') && !e.code.startsWith('Alt') && !e.code.startsWith('Control') && !e.code.startsWith('Caps'))) {
-                if(this.container.dataset.passwordMode == "false")
-                    window.audioManager.stdin.play();
+                if (this.container.dataset.passwordMode !== "true" && window.passwordMode !== "true" && window.passwordMode !== true && window.audioManager) {
+                    if (e.key === "Backspace" && window.audioManager.denied) {
+                        window.audioManager.denied.play();
+                    } else if (e.key === "Tab" && window.audioManager.panels) {
+                        window.audioManager.panels.play();
+                    } else if (e.key === "Escape" && window.audioManager.alarm) {
+                        window.audioManager.alarm.play();
+                    } else if (e.key !== "Enter" && window.audioManager.stdin) {
+                        window.audioManager.stdin.play();
+                    }
+                }
             }
         };
 
@@ -352,8 +370,9 @@ class Keyboard {
                 }, 100);
             }
 
-            if(this.container.dataset.passwordMode == "false" && e.key === "Enter")
-                window.audioManager.granted.play();
+            if (this.container.dataset.passwordMode !== "true" && window.passwordMode !== "true" && window.passwordMode !== true && e.key === "Enter") {
+                if (window.audioManager && window.audioManager.granted) window.audioManager.granted.play();
+            }
         };
 
         window.addEventListener("blur", () => {
@@ -567,6 +586,10 @@ class Keyboard {
         (d === "true") ? d = "false" : d = "true";
         this.container.dataset.passwordMode = d;
         window.passwordMode = d;
+        if (window.audioManager) {
+            if (d === "true" && window.audioManager.denied) window.audioManager.denied.play();
+            if (d === "false" && window.audioManager.granted) window.audioManager.granted.play();
+        }
         return d;
     }
     addCircum(char) {

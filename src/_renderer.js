@@ -49,6 +49,8 @@ const fs = require("fs");
 const electron = require("electron");
 const remote = require("@electron/remote");
 const ipc = electron.ipcRenderer;
+window.remote = remote;
+window.electron = electron;
 const identity = require("./identity.config.js");
 window.wsl = require("./wsl.js");
 const _cipherxModule = require("./cipherx.js");
@@ -61,6 +63,14 @@ const fontsDir = path.join(settingsDir, "fonts");
 const settingsFile = path.join(settingsDir, "settings.json");
 const shortcutsFile = path.join(settingsDir, "shortcuts.json");
 const lastWindowStateFile = path.join(settingsDir, "lastWindowState.json");
+
+window.settingsDir = settingsDir;
+window.themesDir = themesDir;
+window.keyboardsDir = keyboardsDir;
+window.fontsDir = fontsDir;
+window.settingsFile = settingsFile;
+window.shortcutsFile = shortcutsFile;
+window.lastWindowStateFile = lastWindowStateFile;
 
 // Load config with fallback defaults
 let settingsData = {};
@@ -104,7 +114,8 @@ window.settings = Object.assign({
     hideDotfiles: false,
     fsListView: false,
     experimentalGlobeFeatures: false,
-    experimentalFeatures: false
+    experimentalFeatures: false,
+    checkUpdates: false
 }, settingsData);
 
 let shortcutsData = [];
@@ -264,14 +275,14 @@ ipc.once("getKbOverride", (e, layout) => {
 ipc.send("getKbOverride");
 
 function initGraphicalErrorHandling() {
-    window.edexErrorsModals = [];
+    window.cipherxErrorsModals = [];
     window.onerror = (msg, path, line, col, error) => {
         let errorModal = new Modal({
             type: "error",
             title: error,
             message: `${msg}<br/>        at ${path}  ${line}:${col}`
         });
-        window.edexErrorsModals.push(errorModal);
+        window.cipherxErrorsModals.push(errorModal);
 
         ipc.send("log", "error", `${error}: ${msg}`);
         ipc.send("log", "debug", `at ${path} ${line}:${col}`);
@@ -355,6 +366,10 @@ if (window.settings.nointro || window.settings.nointroOverride) {
 // Startup boot log
 function displayLine() {
     let bootScreen = document.getElementById("boot_screen");
+    if (!bootScreen) {
+        setTimeout(displayTitleScreen, 300);
+        return;
+    }
     let log = fs.readFileSync(path.join(__dirname, "assets", "misc", "boot_log.txt")).toString().split('\n');
 
     function isArchUser() {
@@ -373,12 +388,13 @@ function displayLine() {
     } else {
         window.audioManager.stdout.play();
     }
-    bootScreen.innerHTML += log[i]+"<br/>";
+    const logLine = (log[i] || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    bootScreen.innerHTML += logLine + "<br/>";
     i++;
 
     switch(true) {
         case i === 2:
-            bootScreen.innerHTML += `${identity.productName} Kernel v${identity.version} [Engine: ${identity.upstreamName} v${identity.upstreamVersion}] boot at ${Date().toString()}; arch:${process.arch}`;
+            bootScreen.innerHTML += `${identity.productName} Kernel v${identity.version} boot at ${Date().toString()}; arch:${process.arch}<br/>`;
         case i === 4:
             setTimeout(displayLine, 500);
             break;
@@ -417,52 +433,90 @@ async function displayTitleScreen() {
         document.body.appendChild(bootScreen);
     }
     bootScreen.innerHTML = "";
-    window.audioManager.theme.play();
-
-    await _delay(400);
-
-    document.body.setAttribute("class", "");
-    bootScreen.setAttribute("class", "center");
-    bootScreen.innerHTML = `<h1 data-text="${identity.productName}">${identity.productName}</h1>`;
-    let title = document.querySelector("section > h1");
-
-    await _delay(200);
-
-    document.body.setAttribute("class", "solidBackground");
-
-    await _delay(100);
-
-    title.setAttribute("style", `background-color: rgb(${window.theme.r}, ${window.theme.g}, ${window.theme.b});border-bottom: 5px solid rgb(${window.theme.r}, ${window.theme.g}, ${window.theme.b});`);
+    if (window.audioManager && window.audioManager.theme) window.audioManager.theme.play();
 
     await _delay(300);
 
-    title.setAttribute("style", `border: 5px solid rgb(${window.theme.r}, ${window.theme.g}, ${window.theme.b});`);
+    document.body.setAttribute("class", "");
+    bootScreen.setAttribute("class", "center");
+    bootScreen.innerHTML = `
+    <div class="nfs-boot-container">
+        <div class="nfs-boot-emblem">
+            <span class="nfs-boot-bolt">&#9889;</span>
+            <span>NFS PROGRAMMING // SECURE BIOS</span>
+        </div>
+        <h1 data-text="NFS // CIPHERX" id="nfs_boot_title">NFS // CIPHERX</h1>
+        <div class="nfs-boot-meta-deck">
+            <span class="nfs-boot-tag">HOST: <strong>ACER PREDATOR HELIOS</strong></span>
+            <span class="nfs-boot-tag">CPU: <strong>INTEL i7-14700HX</strong></span>
+            <span class="nfs-boot-clearance">LEVEL 5 ROOT CLEARANCE</span>
+        </div>
+        <div class="nfs-boot-meter">
+            <div class="nfs-boot-meter-bar"></div>
+        </div>
+        <div class="nfs-boot-handshake">
+            <span class="nfs-boot-dot"></span>
+            <span id="nfs_boot_status_text">AUTHENTICATING OPERATOR: NFS...</span>
+        </div>
+    </div>`;
 
-    await _delay(100);
+    let title = document.getElementById("nfs_boot_title") || document.querySelector("section > h1");
+    let statusText = document.getElementById("nfs_boot_status_text");
 
-    if (window.settings.reducedMotion) {
-        title.setAttribute("style", `border: 5px solid rgb(${window.theme.r}, ${window.theme.g}, ${window.theme.b}); opacity: 0.95;`);
-        await _delay(500);
-    } else {
-        title.setAttribute("style", "");
-        title.setAttribute("class", "glitch");
+    await _delay(250);
 
-        await _delay(500);
+    document.body.setAttribute("class", "solidBackground");
 
-        document.body.setAttribute("class", "");
-        title.setAttribute("class", "");
+    await _delay(200);
+
+    if (title) {
+        title.setAttribute("style", `background-color: rgb(${window.theme.r}, ${window.theme.g}, ${window.theme.b});border-bottom: 5px solid rgb(${window.theme.r}, ${window.theme.g}, ${window.theme.b});`);
+    }
+
+    await _delay(300);
+
+    if (statusText) statusText.innerText = "VERIFYING CRYPTOGRAPHIC ENCLAVE... OK";
+
+    if (title) {
         title.setAttribute("style", `border: 5px solid rgb(${window.theme.r}, ${window.theme.g}, ${window.theme.b});`);
     }
 
-    await _delay(1000);
+    await _delay(200);
+
+    if (window.settings.reducedMotion) {
+        if (title) title.setAttribute("style", `border: 5px solid rgb(${window.theme.r}, ${window.theme.g}, ${window.theme.b}); opacity: 0.95;`);
+        await _delay(500);
+    } else {
+        if (title) {
+            title.setAttribute("style", "");
+            title.setAttribute("class", "glitch");
+        }
+
+        await _delay(600);
+
+        document.body.setAttribute("class", "");
+        if (title) {
+            title.setAttribute("class", "");
+            title.setAttribute("style", `border: 5px solid rgb(${window.theme.r}, ${window.theme.g}, ${window.theme.b});`);
+        }
+    }
+
+    if (statusText) {
+        statusText.innerHTML = `<strong style="color: #3fb950;">OPERATOR: NFS VERIFIED // ACCESS GRANTED</strong>`;
+    }
+    if (window.audioManager && window.audioManager.granted) {
+        window.audioManager.granted.play();
+    }
+
+    await _delay(800);
     if (window.term) {
-        bootScreen.remove();
+        if (bootScreen && bootScreen.parentNode) bootScreen.remove();
         return true;
     }
     initGraphicalErrorHandling();
     initSystemInformationProxy();
     waitForFonts().then(() => {
-        bootScreen.remove();
+        if (bootScreen && bootScreen.parentNode) bootScreen.remove();
         initUI();
     });
 }
@@ -616,7 +670,9 @@ function getKeyboardPath(layoutName) {
             <li id="shell_tab2" onclick="window.focusShellTab(2);"><p>EMPTY</p></li>
             <li id="shell_tab3" onclick="window.focusShellTab(3);"><p>EMPTY</p></li>
             <li id="shell_tab4" onclick="window.focusShellTab(4);"><p>EMPTY</p></li>
-            <li id="shell_tab_cipherx" onclick="window.openCipherxWorkspace();" title="CIPHERX Cyber Security Workbench (Ctrl+Shift+X)"><p>&#9889; CIPHERX</p></li>
+            <li id="shell_tab_cipherx" onclick="if(window.audioManager&&window.audioManager.granted)window.audioManager.granted.play(); window.openCipherxWorkspace();" title="CIPHERX Cyber Security Workbench (Ctrl+Shift+X)"><p>&#9889; CIPHERX</p></li>
+            <li id="shell_tab_firewall" onclick="if(window.audioManager&&window.audioManager.alarm)window.audioManager.alarm.play(); window.openFirewallSim();" title="CIPHERX Firewall Shield cinematic mock trace (Ctrl+Shift+G)"><p>&#9968; FIREWALL</p></li>
+            <li class="service_launch_btn" id="service_btn_gods_eye" data-service="gods_eye" onclick="if(window.audioManager&&window.audioManager.theme)window.audioManager.theme.play(); window.bootService('gods_eye');" title="Launch GODS EYE surveillance through its own secure bootloader">&#9737; GODS EYE</li>
         </ul>
         <div id="main_shell_innercontainer">
             <pre id="terminal0" class="active"></pre>
@@ -642,21 +698,28 @@ function getKeyboardPath(layoutName) {
     };
     if (window.settings.termStartupBanner !== false) {
         window.term[0].term.writeln("\033[1;36m" + `Welcome to ${identity.productName} v${identity.version} - ${identity.tagline}` + "\033[0m");
-        window.term[0].term.writeln("\033[2;37m" + `Developer: ${identity.developer} | Engine: ${identity.upstreamName} v${identity.upstreamVersion} by ${identity.originalAuthor}` + "\033[0m\r\n");
+        window.term[0].term.writeln("\033[2;37m" + `Developer: ${identity.developer} | Architecture: ${process.arch} | Platform: ${process.platform}` + "\033[0m\r\n");
     }
 
     await _delay(100);
 
-    window.fsDisp = new FilesystemDisplay({
-        parentId: "filesystem"
-    });
+    try {
+        window.fsDisp = new FilesystemDisplay({
+            parentId: "filesystem"
+        });
+    } catch(err) {
+        console.error("Error creating FilesystemDisplay:", err);
+    }
 
     await _delay(200);
 
-    document.getElementById("filesystem").setAttribute("style", "opacity: 1;");
+    const fsSection = document.getElementById("filesystem");
+    if (fsSection) {
+        fsSection.setAttribute("style", "opacity: 1;");
+    }
 
-    // Resend terminal CWD to fsDisp if we're hot reloading
-    if (window.performance.navigation.type === 1) {
+    // Always resend terminal CWD to fsDisp on startup
+    if (window.term && window.term[window.currentTerm] && typeof window.term[window.currentTerm].resendCWD === "function") {
         window.term[window.currentTerm].resendCWD();
     }
 
@@ -666,6 +729,9 @@ function getKeyboardPath(layoutName) {
 }
 
 window.themeChanger = theme => {
+    if (window.audioManager && window.audioManager.theme) {
+        try { window.audioManager.theme.play(); } catch(_) {}
+    }
     ipc.send("setThemeOverride", theme);
     setTimeout(() => {
         window.location.reload(true);
@@ -673,6 +739,9 @@ window.themeChanger = theme => {
 };
 
 window.remakeKeyboard = layout => {
+    if (window.audioManager && window.audioManager.keyboard) {
+        try { window.audioManager.keyboard.play(); } catch(_) {}
+    }
     document.getElementById("keyboard").innerHTML = "";
     window.keyboard = new Keyboard({
         layout: getKeyboardPath(layout || settings.keyboard),
@@ -682,7 +751,9 @@ window.remakeKeyboard = layout => {
 };
 
 window.focusShellTab = number => {
-    window.audioManager.folder.play();
+    if (window.audioManager && window.audioManager.folder) {
+        try { window.audioManager.folder.play(); } catch(_) {}
+    }
 
     // Dismiss any active terminal context menu on tab change
     const ctxMenu = document.getElementById("terminal-context-menu");
@@ -701,11 +772,15 @@ window.focusShellTab = number => {
         });
         document.getElementById("terminal"+number).setAttribute("class", "active");
 
-        window.term[number].fit();
-        window.term[number].term.focus();
-        window.term[number].resendCWD();
+        if (window.term[number]) {
+            if (typeof window.term[number].fit === "function") window.term[number].fit();
+            if (window.term[number].term && typeof window.term[number].term.focus === "function") window.term[number].term.focus();
+            if (typeof window.term[number].resendCWD === "function") window.term[number].resendCWD();
+        }
 
-        window.fsDisp.followTab();
+        if (window.fsDisp && typeof window.fsDisp.followTab === "function") {
+            window.fsDisp.followTab();
+        }
     } else if (number > 0 && number <= 4 && window.term[number] !== null && typeof window.term[number] !== "object") {
         window.term[number] = null;
 
@@ -748,6 +823,9 @@ window.focusShellTab = number => {
 // Settings editor
 window.openSettings = async () => {
     if (document.getElementById("settingsEditor")) return;
+    if (window.audioManager && window.audioManager.panels) {
+        try { window.audioManager.panels.play(); } catch(_) {}
+    }
 
     // Build lists of available keyboards, themes, monitors
     let keyboards, themes, monitors, ifaces;
@@ -1014,6 +1092,7 @@ window.openSettings = async () => {
                 <br>`,
         buttons: [
             {label: "CIPHERX Workbench", action: "window.openCipherxWorkspace()"},
+            {label: "Firewall Shield", action: "window.openFirewallSim()"},
             {label: `About ${identity.productName}`, action: "window.openAbout()"},
             {label: "Open in External Editor", action:`electron.shell.openPath('${settingsFile}');electronWin.minimize();`},
             {label: "Save to Disk", action: "window.writeSettingsFile()"},
@@ -1058,9 +1137,12 @@ window.openSettings = async () => {
     }, 50);
 };
 
-// Display About CIPHERX modal with full upstream attribution
+// Display About NFS CIPHERX modal
 window.openAbout = () => {
     if (document.getElementById("aboutModal")) return;
+    if (window.audioManager && window.audioManager.info) {
+        try { window.audioManager.info.play(); } catch(_) {}
+    }
 
     window.keyboard.detach();
     new Modal({
@@ -1074,16 +1156,14 @@ window.openAbout = () => {
                 <hr style="border: 0; border-top: 1px solid rgba(${window.theme.r}, ${window.theme.g}, ${window.theme.b}, 0.3); margin: 12px 0;">
                 <table style="width: 100%; font-size: 0.9em; border-collapse: collapse;">
                     <tr><td style="width: 38%; padding: 4px 0;"><strong>Developer / Author:</strong></td><td>${identity.developer}</td></tr>
-                    <tr><td style="padding: 4px 0;"><strong>Upstream Foundation:</strong></td><td>${identity.originalAuthor} (${identity.upstreamName} v${identity.upstreamVersion})</td></tr>
                     <tr><td style="padding: 4px 0;"><strong>License:</strong></td><td>${identity.license} (GNU General Public License v3.0)</td></tr>
                     <tr><td style="padding: 4px 0;"><strong>Core Subsystems:</strong></td><td>Electron ${process.versions.electron} / Node ${process.versions.node} / Chrome ${process.versions.chrome}</td></tr>
                     <tr><td style="padding: 4px 0;"><strong>Cybersecurity Workbench:</strong></td><td>CIPHERX Core CLI + Windows / WSL2 Linux Subsystem</td></tr>
                 </table>
-                <p style="font-size: 0.85em; opacity: 0.8; margin-top: 12px; font-style: italic;">${identity.attributionNotice}</p>
             </div>
         `,
         buttons: [
-            {label: "Upstream GitHub", action: `electron.shell.openExternal('${identity.upstreamRepo}')`},
+            {label: "GitHub Repository", action: `electron.shell.openExternal('${identity.repository}')`},
             {label: "Close", action: ""}
         ]
     }, () => {
@@ -1097,6 +1177,9 @@ window.openAbout = () => {
 window.writeFile = (path) => {
     fs.writeFile(path, document.getElementById("fileEdit").value, "utf-8", () => {
         document.getElementById("fedit-status").innerHTML = "<i>File saved.</i>";
+        if (window.audioManager && window.audioManager.granted) {
+            try { window.audioManager.granted.play(); } catch(_) {}
+        }
     });
 };
 
@@ -1163,6 +1246,9 @@ window.writeSettingsFile = () => {
     });
 
     fs.writeFileSync(settingsFile, JSON.stringify(window.settings, "", 4));
+    if (window.audioManager && window.audioManager.granted) {
+        try { window.audioManager.granted.play(); } catch(_) {}
+    }
     document.getElementById("settingsEditorStatus").innerText = "New values written to settings.json file at "+new Date().toTimeString();
 };
 
@@ -1179,6 +1265,9 @@ window.toggleFullScreen = () => {
 // Display available keyboard shortcuts and custom shortcuts helper
 window.openShortcutsHelp = () => {
     if (document.getElementById("settingsEditor")) return;
+    if (window.audioManager && window.audioManager.info) {
+        try { window.audioManager.info.play(); } catch(_) {}
+    }
 
     const shortcutsDefinition = {
         "COPY": "Copy selected buffer from the terminal.",
@@ -1197,9 +1286,10 @@ window.openShortcutsHelp = () => {
         "DEV_DEBUG": "Open Chromium Dev Tools, for debugging purposes.",
         "DEV_RELOAD": "Trigger front-end hot reload.",
         "CIPHERX_WORKBENCH": "Open the CIPHERX Cybersecurity Workbench (Tool Catalog, Diagnostics, Compatibility).",
+        "FIREWALL_SHIELD": "Play the CIPHERX Firewall Shield cinematic mock trace (auto-running perimeter animation, like the earth intro).",
         "CIPHERX_STATUS": "Print real CIPHERX status and environment metrics to the active terminal.",
         "CIPHERX_DOCTOR": "Run real CIPHERX system diagnostics directly in the active terminal.",
-        "ABOUT": `Open About ${identity.productName} and upstream attribution dialog.`
+        "ABOUT": `Open About ${identity.productName} dialog.`
     };
 
     let appList = "";
@@ -1285,9 +1375,15 @@ window.useAppShortcut = action => {
             window.term[window.currentTerm].clipboard.paste();
             return true;
         case "SELECT_ALL":
+            if (window.audioManager && window.audioManager.keyboard) {
+                try { window.audioManager.keyboard.play(); } catch(_) {}
+            }
             window.term[window.currentTerm].clipboard.selectAll();
             return true;
         case "CLEAR":
+            if (window.audioManager && window.audioManager.denied) {
+                try { window.audioManager.denied.play(); } catch(_) {}
+            }
             window.term[window.currentTerm].clipboard.clear();
             return true;
         case "NEXT_TAB":
@@ -1333,35 +1429,66 @@ window.useAppShortcut = action => {
             window.focusShellTab(4);
             return true;
         case "SETTINGS":
+            if (window.audioManager && window.audioManager.panels) {
+                try { window.audioManager.panels.play(); } catch(_) {}
+            }
             window.openSettings();
             return true;
         case "ABOUT":
+            if (window.audioManager && window.audioManager.info) {
+                try { window.audioManager.info.play(); } catch(_) {}
+            }
             window.openAbout();
             return true;
         case "SHORTCUTS":
+            if (window.audioManager && window.audioManager.info) {
+                try { window.audioManager.info.play(); } catch(_) {}
+            }
             window.openShortcutsHelp();
             return true;
         case "FUZZY_SEARCH":
+            if (window.audioManager && window.audioManager.scan) {
+                try { window.audioManager.scan.play(); } catch(_) {}
+            }
             window.activeFuzzyFinder = new FuzzyFinder();
             return true;
         case "CIPHERX_WORKBENCH":
+            if (window.audioManager && window.audioManager.granted) {
+                try { window.audioManager.granted.play(); } catch(_) {}
+            }
             window.openCipherxWorkspace();
             return true;
+        case "FIREWALL_SHIELD":
+            if (window.audioManager && window.audioManager.alarm) {
+                try { window.audioManager.alarm.play(); } catch(_) {}
+            }
+            window.openFirewallSim();
+            return true;
         case "CIPHERX_STATUS":
+            if (window.audioManager && window.audioManager.stdin) {
+                try { window.audioManager.stdin.play(); } catch(_) {}
+            }
             if (window.term && window.term[window.currentTerm]) {
                 window.term[window.currentTerm].writelr("cipherx status");
             }
             return true;
         case "CIPHERX_DOCTOR":
+            if (window.audioManager && window.audioManager.stdin) {
+                try { window.audioManager.stdin.play(); } catch(_) {}
+            }
             if (window.term && window.term[window.currentTerm]) {
                 window.term[window.currentTerm].writelr("cipherx doctor");
             }
             return true;
         case "FS_LIST_VIEW":
-            window.fsDisp.toggleListview();
+            if (window.fsDisp && typeof window.fsDisp.toggleListview === "function") {
+                window.fsDisp.toggleListview();
+            }
             return true;
         case "FS_DOTFILES":
-            window.fsDisp.toggleHidedotfiles();
+            if (window.fsDisp && typeof window.fsDisp.toggleHidedotfiles === "function") {
+                window.fsDisp.toggleHidedotfiles();
+            }
             return true;
         case "KB_PASSMODE":
             window.keyboard.togglePasswordMode();
@@ -1459,29 +1586,32 @@ window.onresize = () => {
 
 // See #413
 window.resizeTimeout = null;
-let electronWin = electron.remote.getCurrentWindow();
-electronWin.on("resize", () => {
-    if (settings.keepGeometry === false) return;
-    clearTimeout(window.resizeTimeout);
-    window.resizeTimeout = setTimeout(() => {
-        let win = electron.remote.getCurrentWindow();
-        if (win.isFullScreen()) return false;
-        if (win.isMaximized()) {
-            win.unmaximize();
-            win.setFullScreen(true);
-            return false;
-        }
+let electronWin = (typeof remote !== "undefined" && remote.getCurrentWindow) ? remote.getCurrentWindow() : null;
+window.electronWin = electronWin;
+if (electronWin) {
+    electronWin.on("resize", () => {
+        if (settings.keepGeometry === false) return;
+        clearTimeout(window.resizeTimeout);
+        window.resizeTimeout = setTimeout(() => {
+            let win = remote.getCurrentWindow();
+            if (win.isFullScreen()) return false;
+            if (win.isMaximized()) {
+                win.unmaximize();
+                win.setFullScreen(true);
+                return false;
+            }
 
-        let size = win.getSize();
+            let size = win.getSize();
 
-        if (size[0] >= size[1]) {
-            win.setSize(size[0], parseInt(size[0] * 9 / 16));
-        } else {
-            win.setSize(size[1], parseInt(size[1] * 9 / 16));
-        }
-    }, 100);
-});
+            if (size[0] >= size[1]) {
+                win.setSize(size[0], parseInt(size[0] * 9 / 16));
+            } else {
+                win.setSize(size[1], parseInt(size[1] * 9 / 16));
+            }
+        }, 100);
+    });
 
-electronWin.on("leave-full-screen", () => {
-    electron.remote.getCurrentWindow().setSize(960, 540);
-});
+    electronWin.on("leave-full-screen", () => {
+        remote.getCurrentWindow().setSize(960, 540);
+    });
+}

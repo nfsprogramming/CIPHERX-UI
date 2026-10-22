@@ -1,6 +1,9 @@
 const signale = require("signale");
 const {app, BrowserWindow, dialog, shell} = require("electron");
 const identity = require("./identity.config.js");
+const SERVICE_WINDOWS = new Set(); // webContents id -> marks service bootloader windows
+const {spawn} = require("child_process");
+const net = require("net");
 
 process.on("uncaughtException", e => {
     signale.fatal(e);
@@ -18,7 +21,7 @@ process.on("uncaughtException", e => {
     process.exit(1);
 });
 
-signale.start(`Starting ${identity.productName} v${identity.version} [Engine: ${identity.upstreamName} v${identity.upstreamVersion}]`);
+signale.start(`Starting ${identity.productName} v${identity.version}`);
 signale.info(`Developer: ${identity.developer} | License: ${identity.license}`);
 signale.info(`With Node ${process.versions.node} and Electron ${process.versions.electron}`);
 signale.info(`Renderer is Chrome ${process.versions.chrome}`);
@@ -128,6 +131,7 @@ if (!fs.existsSync(shortcutsFile)) {
         { type: "app", trigger: "Ctrl+Shift+S", action: "SETTINGS", enabled: true },
         { type: "app", trigger: "Ctrl+Shift+K", action: "SHORTCUTS", enabled: true },
         { type: "app", trigger: "Ctrl+Shift+X", action: "CIPHERX_WORKBENCH", enabled: true },
+        { type: "app", trigger: "Ctrl+Shift+G", action: "FIREWALL_SHIELD", enabled: true },
         { type: "app", trigger: "Ctrl+Shift+F", action: "FUZZY_SEARCH", enabled: true },
         { type: "app", trigger: "Ctrl+Shift+L", action: "FS_LIST_VIEW", enabled: true },
         { type: "app", trigger: "Ctrl+Shift+H", action: "FS_DOTFILES", enabled: true },
@@ -283,7 +287,7 @@ app.on('ready', async () => {
         COLORTERM: "truecolor",
         TERM_PROGRAM: identity.productName,
         TERM_PROGRAM_VERSION: identity.version,
-        CIPHERX_ENGINE: `${identity.upstreamName} v${identity.upstreamVersion}`
+        CIPHERX_ENGINE: `${identity.productName} Core v${identity.version}`
     }, settings.env);
 
     signale.pending(`Creating new terminal process on port ${settings.port || '3000'}`);
@@ -402,6 +406,242 @@ app.on('ready', async () => {
             signale.warn("Rejected invalid kbOverride IPC payload:", arg);
         }
     });
+
+    // =========================================================
+    // UNIFIED SERVICE ENGINE — no per-service tabs.
+    // One button in the shell opens a NEW bootloader window per
+    // service; the window inherits the active CIPHERX theme.
+    // =========================================================
+    const serviceWindows = {};
+    ipc.on("openServiceWindow", (e, payload) => {
+        if (!payload || typeof payload.service !== "string" || !/^[a-z_]{1,32}$/.test(payload.service)) {
+            signale.warn("Rejected invalid openServiceWindow payload");
+            return;
+        }
+        const svcId = payload.service;
+
+        // Bring the existing service window forward instead of stacking
+        if (serviceWindows[svcId] && !serviceWindows[svcId].isDestroyed()) {
+            serviceWindows[svcId].show();
+            serviceWindows[svcId].focus();
+            return;
+        }
+
+        let display;
+        if (!isNaN(settings.monitor)) {
+            display = electron.screen.getAllDisplays()[settings.monitor] || electron.screen.getPrimaryDisplay();
+        } else {
+            display = electron.screen.getPrimaryDisplay();
+        }
+
+        const svcDisplay = new BrowserWindow({
+            title: payload.title || identity.displayName + " // SERVICE",
+            x: display.bounds.x,
+            y: display.bounds.y,
+            width: display.workArea.width,
+            height: display.workArea.height,
+            show: true,
+            resizable: true,
+            movable: settings.allowWindowed || false,
+            fullscreen: settings.forceFullscreen || false,
+            autoHideMenuBar: true,
+            frame: settings.allowWindowed || false,
+            backgroundColor: "#000000",
+            webPreferences: {
+                devTools: true,
+                enableRemoteModule: true,
+                contextIsolation: false,
+                backgroundThrottling: false,
+                webSecurity: true,
+                nodeIntegration: true,
+                nodeIntegrationInSubFrames: false,
+                allowRunningInsecureContent: false,
+                experimentalFeatures: settings.experimentalFeatures || false
+            }
+        });
+
+        const target = url.format({
+            pathname: path.join(__dirname, "service_boot.html"),
+            protocol: "file:",
+            slashes: true
+        }) + `?service=${encodeURIComponent(svcId)}&theme=${encodeURIComponent((typeof payload.themeName === "string" && payload.themeName) ? payload.themeName : identity.defaultTheme || "cipherx")}`;
+
+        const contents = svcDisplay.webContents;
+        SERVICE_WINDOWS.add(contents.id);
+        signale.pending(`Booting ${svcId} service window with theme "${payload.themeName || identity.defaultTheme}"...`);
+        contents.loadURL(target);
+        svcDisplay.on("closed", () => {
+            SERVICE_WINDOWS.delete(contents.id);
+            signale.complete(`${svcId} service window closed.`);
+            delete serviceWindows[svcId];
+        });
+        if (!settings.allowWindowed) {
+            svcDisplay.setResizable(false);
+        }
+        serviceWindows[svcId] = svcDisplay;
+    });
+
+    // Hand over the service window to its located runtime when granted
+    ipc.on("openServiceRuntime", (e, payload) => {
+        if (!payload || typeof payload.target !== "string" || !SERVICE_WINDOWS.has(e.sender.id)) {
+            signale.warn("Rejected openServiceRuntime handoff");
+            return;
+        }
+        const target = ({http: "http:", https: "https:", file: "file:"})[payload.target.split(":")[0]];
+        if (!target) {
+            signale.warn("Allowed service runtimes: http:, https:, file:");
+            return;
+        }
+        e.sender.loadURL(payload.target.replace(/\\\\/g, "\\"));
+    });
+
+    // =========================================================
+    // SERVICE RELAY MANAGER — a service that is not running yet
+    // is brought ONLINE by CIPHERX itself: first boot installs the
+    // runtime packages and starts the dev relay automatically.
+    // =========================================================
+    const SERVICE_RELAYS = {
+        gods_eye: {
+            id: "gods_eye",
+            root: path.join(__dirname, "..", "Gods Eye"),
+            port: () => Number(settings.godsEyePort) || 5173,
+            installCmd: ["npm", ["install", "--no-audit", "--no-fund"]],
+            serveCmd: ["npm", ["run", "dev", "--", "--strictPort"]],
+            logName: "gods_eye_relay.log"
+        }
+    };
+    const relayProcs = {};
+
+    const tcpProbe = (port, host) => new Promise(resolve => {
+        const sock = net.createConnection({host, port});
+        const done = ok => {
+            sock.destroy();
+            resolve(ok);
+        };
+        sock.once("connect", () => done(true));
+        sock.once("error", () => done(false));
+        sock.setTimeout(900, () => done(false));
+    });
+
+    // Dual-stack: the relay may bind ::1 (IPv6) only on some machines.
+    const portOpen = async port =>
+        (await tcpProbe(port, "127.0.0.1")) || (await tcpProbe(port, "::1"));
+
+    const waitForPort = async (port, timeoutMs, onTick) => {
+        const deadline = Date.now() + timeoutMs;
+        while (Date.now() < deadline) {
+            if (await portOpen(port)) return true;
+            if (typeof onTick === "function") onTick(Math.round((deadline - Date.now()) / 1000));
+            await new Promise(r => setTimeout(r, 1500));
+        }
+        return false;
+    };
+
+    const runRelayStep = (svc, args, timeoutMs) => new Promise(resolve => {
+        const [cmd, argList] = args;
+        signale.pending(`${svc.id} relay step: ${cmd} ${argList.join(" ")}`);
+        const proc = spawn("cmd.exe", ["/c", cmd, ...argList], {
+            cwd: svc.root,
+            windowsHide: true,
+            env: Object.assign({}, process.env, {PORT: String(svc.port())})
+        });
+        let logStream = relayProcs[svc.id] && relayProcs[svc.id].logStream;
+        if (!logStream) {
+            logStream = fs.createWriteStream(path.join(electron.app.getPath("userData"), svc.logName), {flags: "a"});
+            logStream.write(`\n===== ${new Date().toISOString()} :: ${cmd} ${argList.join(" ")} =====\n`);
+        }
+        proc.stdout.pipe(logStream, {end: false});
+        proc.stderr.pipe(logStream, {end: false});
+        const killer = setTimeout(() => {
+            try { proc.kill(); } catch(_) {}
+            resolve({ok: false, reason: `STEP TIMED OUT (${Math.round(timeoutMs / 60000)} MIN) : ${cmd} ${argList.join(" ")}`});
+        }, timeoutMs);
+        proc.once("exit", code => {
+            clearTimeout(killer);
+            logStream.write(`===== exited code ${code} =====\n`);
+            resolve({ok: code === 0, reason: code === 0 ? "OK" : `EXIT CODE ${code} (SEE ${svc.logName})`});
+        });
+    });
+
+    ipc.on("startServiceRelay", async (e, payload) => {
+        if (!payload || !payload.service || !SERVICE_RELAYS[payload.service]) {
+            e.sender.send("startServiceRelay-reply", {ok: false, reason: "UNKNOWN SERVICE RELAY"});
+            return;
+        }
+        if (!SERVICE_WINDOWS.has(e.sender.id)) {
+            e.sender.send("startServiceRelay-reply", {ok: false, reason: "CALLER NOT A SERVICE WINDOW"});
+            return;
+        }
+        const svc = SERVICE_RELAYS[payload.service];
+        if (!fs.existsSync(svc.root)) {
+            e.sender.send("startServiceRelay-reply", {ok: false, reason: "SERVICE ROOT NOT FOUND"});
+            return;
+        }
+
+        try {
+            // Already up? Grant immediately.
+            if (await portOpen(svc.port())) {
+                signale.complete(`${svc.id} relay already online on port ${svc.port()}`);
+                e.sender.send("startServiceRelay-reply", {ok: true, target: `http://localhost:${svc.port()}/`});
+                return;
+            }
+
+            // First boot: install missing runtime packages (long but one-time)
+            let freshInstall = false;
+            if (!fs.existsSync(path.join(svc.root, "node_modules"))) {
+                signale.pending(`${svc.id} first boot: installing runtime packages...`);
+                const inst = await runRelayStep(svc, svc.installCmd, 15 * 60 * 1000);
+                if (!inst.ok) {
+                    e.sender.send("startServiceRelay-reply", {ok: false, reason: `INSTALL FAILED :: ${inst.reason}`});
+                    return;
+                }
+                freshInstall = true;
+                signale.complete(`${svc.id} runtime packages installed.`);
+            }
+
+            // One-time dependency warm-up: prebundle every mapped dependency so
+            // the FIRST page load is instant. Without this, the dev relay
+            // discovers dependencies lazily and forces several full page
+            // reloads — the service splash sits at its default text for
+            // minutes with no visible progress.
+            const depsCache = path.join(svc.root, "node_modules", ".vite", "deps", "package.json");
+            if (freshInstall || !fs.existsSync(depsCache)) {
+                signale.pending(`${svc.id} warming dependency cache (one-time)...`);
+                const warm = await runRelayStep(svc, ["npx", ["--no-install", "vite", "optimize"]], 10 * 60 * 1000);
+                if (warm.ok) {
+                    signale.complete(`${svc.id} dependency cache warmed.`);
+                } else {
+                    // Non-fatal: a cold optimize will happen lazily instead.
+                    signale.warn(`${svc.id} cache warm-up skipped :: ${warm.reason}`);
+                }
+            }
+
+            // Start the dev relay and wait for the port to come up
+            signale.pending(`Starting ${svc.id} relay on port ${svc.port()}...`);
+            const proc = spawn("cmd.exe", ["/c", svc.serveCmd[0], ...svc.serveCmd[1]], {
+                cwd: svc.root,
+                windowsHide: true,
+                env: Object.assign({}, process.env, {PORT: String(svc.port())})
+            });
+            const logStream = fs.createWriteStream(path.join(electron.app.getPath("userData"), svc.logName), {flags: "a"});
+            logStream.write(`\n===== ${new Date().toISOString()} :: serve =====\n`);
+            proc.stdout.pipe(logStream, {end: false});
+            proc.stderr.pipe(logStream, {end: false});
+            relayProcs[svc.id] = {proc, logStream};
+            proc.once("exit", code => signale.warn(`${svc.id} relay exited (code ${code})`));
+
+            const up = await waitForPort(svc.port(), 90 * 1000);
+            if (up) {
+                signale.complete(`${svc.id} relay ONLINE on port ${svc.port()}`);
+                e.sender.send("startServiceRelay-reply", {ok: true, target: `http://localhost:${svc.port()}/`});
+            } else {
+                e.sender.send("startServiceRelay-reply", {ok: false, reason: `RELAY DID NOT OPEN PORT ${svc.port()} IN TIME (SEE ${svc.logName})`});
+            }
+        } catch(err) {
+            signale.error(`${svc.id} relay error: ${err.message}`);
+            e.sender.send("startServiceRelay-reply", {ok: false, reason: `RELAY ERROR :: ${err.message}`});
+        }
+    });
 });
 
 app.on('web-contents-created', (e, contents) => {
@@ -411,8 +651,9 @@ app.on('web-contents-created', (e, contents) => {
         shell.openExternal(url);
     });
 
-    // Prevent loading something else than the UI
+    // Prevent loading something else than the UI (service windows are exempted)
     contents.on('will-navigate', (e, url) => {
+        if (SERVICE_WINDOWS.has(contents.id)) return; // Service runtime handover allowed
         if (url !== contents.getURL()) e.preventDefault();
     });
 });

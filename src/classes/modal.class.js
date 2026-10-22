@@ -24,26 +24,33 @@ class Modal {
             case "error":
                 this.classes += " error";
                 zindex = 1500;
-                buttons.push({label:"PANIC", action:"window.modals['"+this.id+"'].close();"}, {label:"RELOAD", action:"window.location.reload(true);"});
+                buttons = (options.buttons && options.buttons.length) ? options.buttons : [
+                    {label:"PANIC", action:"window.modals['"+this.id+"'].close();"},
+                    {label:"RELOAD", action:"window.location.reload(true);"}
+                ];
                 augs.push("tr-clip", "bl-rect", "r-clip");
                 break;
             case "warning":
                 this.classes += " warning";
                 zindex = 1000;
-                buttons.push({label:"OK", action:"window.modals['"+this.id+"'].close();"});
+                buttons = (options.buttons && options.buttons.length) ? options.buttons : [
+                    {label:"OK", action:"window.modals['"+this.id+"'].close();"}
+                ];
                 augs.push("bl-clip", "tr-clip", "r-rect", "b-rect");
                 break;
             case "custom":
                 this.classes += " info custom";
                 zindex = 500;
-                buttons = options.buttons || [];
+                buttons = options.buttons ? [...options.buttons] : [];
                 buttons.push({label:"Close", action:"window.modals['"+this.id+"'].close();"});
                 augs.push("tr-clip", "bl-clip");
                 break;
             default:
                 this.classes += " info";
                 zindex = 500;
-                buttons.push({label:"OK", action:"window.modals['"+this.id+"'].close();"});
+                buttons = (options.buttons && options.buttons.length) ? options.buttons : [
+                    {label:"OK", action:"window.modals['"+this.id+"'].close();"}
+                ];
                 augs.push("tr-clip", "bl-clip");
                 break;
         }
@@ -61,7 +68,7 @@ class Modal {
         this.close = () => {
             let modalElement = document.getElementById("modal_"+this.id);
             modalElement.setAttribute("class", "modal_popup "+this.type+" blink");
-            window.audioManager.denied.play();
+            if (window.audioManager && window.audioManager.denied) window.audioManager.denied.play();
             setTimeout(() => {
                 modalElement.remove();
                 delete window.modals[this.id];
@@ -97,16 +104,18 @@ class Modal {
             this.focus();
         });
 
-        switch(this.type) {
-            case "error":
-                window.audioManager.error.play();
-                break;
-            case "warning":
-                window.audioManager.alarm.play();
-                break;
-            default:
-                window.audioManager.info.play();
-                break;
+        if (window.audioManager) {
+            switch(this.type) {
+                case "error":
+                    if (window.audioManager.error) window.audioManager.error.play();
+                    break;
+                case "warning":
+                    if (window.audioManager.alarm) window.audioManager.alarm.play();
+                    break;
+                default:
+                    if (window.audioManager.info) window.audioManager.info.play();
+                    break;
+            }
         }
         window.modals[this.id] = this;
         document.body.appendChild(element);

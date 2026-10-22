@@ -65,6 +65,7 @@ div#mod_globe i.mod_globe_headerInfo {
 
 div#mod_globe canvas {
     width: 109%;
+    max-height: 26vh;
     margin: 0px;
     margin-top: -1.5vh;
 }

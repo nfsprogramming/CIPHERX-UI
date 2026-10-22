@@ -2,10 +2,25 @@
 
 ## Supported Versions
 
-We support the [latest released version](https://github.com/GitSquared/edex-ui/releases/latest), and the current development version (`master` branch).
+We support the latest released version of **NFS CIPHERX** and the current development branch (`main`).
+
+| Version | Supported |
+| ------- | --------- |
+| Latest  | ✅        |
+| Older   | ❌        |
 
 ## Reporting a Vulnerability
 
-If you're concerned about a potential or proven security vulnerability in this software, please get in touch by sending an email at [`gabriel@saillard.dev`](mailto:%22Gabriel%20SAILLARD%22%20%3Cgabriel%40saillard.dev%3E?subject=%5BSECURITY%5D%20eDEX-UI%20vulnerability%20concern&body=(Please%20describe%20what%20code%20you%20think%20is%20vulnerable%2C%20and%20provide%20a%20way%20to%20reproduce%20the%20issue%20if%20possible)).
+If you discover a security vulnerability in CIPHERX, please **do not open a public issue**.
 
-If your email subject contains the `[SECURITY]` tag, you will be surfaced to the front of my inbox and should expect a response in 24 hours or less. The link above will set you up with a subject template.
+Instead, report it privately via GitHub:  
+👉 [Open a private security advisory](https://github.com/NFS-Programming/nfs-cipherx/security/advisories/new)
+
+Alternatively, you can reach NFS Programming directly through the repository's contact channels.
+
+Please include:
+- A description of the vulnerability
+- Steps to reproduce
+- Potential impact
+
+You can expect an initial response within **48 hours**.

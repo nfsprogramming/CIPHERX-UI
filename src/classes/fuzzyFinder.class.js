@@ -5,6 +5,9 @@ class FuzzyFinder {
         }
         
         window.keyboard.detach();
+        if (window.audioManager && window.audioManager.scan) {
+            try { window.audioManager.scan.play(); } catch(_) {}
+        }
         
         this.disp = new Modal({
             type: "custom",
@@ -30,6 +33,9 @@ class FuzzyFinder {
         this.results = document.getElementById("fuzzyFinder-results");
         
         this.input.addEventListener('input', e => {
+            if (window.audioManager && window.audioManager.stdin) {
+                try { window.audioManager.stdin.play(); } catch(_) {}
+            }
             if ((e.inputType && e.inputType.startsWith("delete")) || (e.detail && e.detail.startsWith("delete"))) {
                 this.input.value = "";
                 this.search("");
@@ -50,6 +56,9 @@ class FuzzyFinder {
                     e.preventDefault();
                     break;
                 case 'ArrowDown':
+                    if (window.audioManager && window.audioManager.keyboard) {
+                        try { window.audioManager.keyboard.play(); } catch(_) {}
+                    }
                     selectedEl = document.querySelector('li.fuzzyFinderMatchSelected');
                     selected = Number(selectedEl.id.substr(17));
                     next = (document.getElementById(`fuzzyFinderMatch-${selected+1}`)) ? selected+1 : 0;
@@ -59,6 +68,9 @@ class FuzzyFinder {
                     e.preventDefault();
                     break;
                 case 'ArrowUp':
+                    if (window.audioManager && window.audioManager.keyboard) {
+                        try { window.audioManager.keyboard.play(); } catch(_) {}
+                    }
                     selectedEl = document.querySelector('li.fuzzyFinderMatchSelected');
                     selected = Number(selectedEl.id.substr(17));
                     next = (document.getElementById(`fuzzyFinderMatch-${selected-1}`)) ? selected-1: 0;
@@ -77,12 +89,12 @@ class FuzzyFinder {
     }
 
     search(text) {
-           let files = window.fsDisp.cwd;
+           let files = (window.fsDisp && Array.isArray(window.fsDisp.cwd)) ? window.fsDisp.cwd : [];
            let i = 0;
            let results = files.filter(file => {
                if (i >= 5 || file.type === "showDisks" || file.type === "up") {
                     return false;
-                } else if (file.name.toLowerCase().includes(text.toLowerCase())) {
+                } else if (file.name && file.name.toLowerCase().includes(text.toLowerCase())) {
                     i++
                     return true;
                 }
@@ -119,11 +131,18 @@ class FuzzyFinder {
       submit() {
          let file = document.querySelector("li.fuzzyFinderMatchSelected").innerText;
          if (file === "No results" || file.length <= 0) {
+             if (window.audioManager && window.audioManager.denied) {
+                 try { window.audioManager.denied.play(); } catch(_) {}
+             }
              this.disp.close();
              return;
         }
+        if (window.audioManager && window.audioManager.granted) {
+            try { window.audioManager.granted.play(); } catch(_) {}
+        }
         
-        let filePath = path.resolve(window.fsDisp.dirpath, file);
+        let dir = (window.fsDisp && window.fsDisp.dirpath) ? window.fsDisp.dirpath : process.cwd();
+        let filePath = path.resolve(dir, file);
         if (window.term[window.currentTerm] && window.term[window.currentTerm].isWsl) {
             filePath = window.wsl ? window.wsl.toWslPath(filePath) : filePath.replace(/^[A-Za-z]:/, m => '/mnt/' + m[0].toLowerCase()).replace(/\\/g, '/');
         }

@@ -119,18 +119,19 @@ class Sysinfo {
     updateBattery() {
         window.si.battery().then(bat => {
             let indicator = document.querySelector("#mod_sysinfo > div:last-child > h2");
-            if (bat.hasBattery) {
+            if (!indicator) return;
+            if (bat && bat.hasBattery) {
                 if (bat.isCharging) {
                     indicator.innerHTML = "CHARGE";
                 } else if (bat.acConnected) {
                     indicator.innerHTML = "WIRED";
                 } else {
-                    indicator.innerHTML = bat.percent+"%";
+                    indicator.innerHTML = (typeof bat.percent !== "undefined" ? bat.percent : "100")+"%";
                 }
             } else {
                 indicator.innerHTML = "ON";
             }
-        });
+        }).catch(() => {});
     }
 }
 

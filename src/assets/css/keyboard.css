@@ -2,8 +2,7 @@ section#keyboard {
     display: flex;
     flex-direction: column;
     align-items: center;
-    width: 48.5vw;
-    margin-right: calc(17% + 0.5vw);
+    width: 55.5vw;
     position: relative;
     top: -0.925vh;
 }
@@ -53,17 +52,17 @@ section#keyboard.animation_state_2 > * {
 
 div.keyboard_row:last-child {
     position: relative;
-    left: 1.6vh;
+    left: 2.4vh;
 }
 
 div.keyboard_key {
-    height: 2.35vw;
-    min-width: 2.35vw;
+    height: 2.7vw;
+    min-width: 2.7vw;
     overflow: hidden;
     border-radius: 0.46vh;
     background-color: rgba(var(--color_r), var(--color_g), var(--color_b), 0.0);
     border: 0.18vh solid rgba(var(--color_r), var(--color_g), var(--color_b), 0.0);
-    margin: 0vh 0.22vw;
+    margin: 0vh 0.46vh;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -145,8 +144,8 @@ div.keyboard_key > h4, div.keyboard_row > .keyboard_key:last-child > *:not(h1), 
 }
 
 div.keyboard_row:not(:nth-child(4)):not(:last-child) > .keyboard_key:last-child, div.keyboard_row > .keyboard_key:first-child {
-    width: 7.2vh;
-    min-width: 7.2vh;
+    width: 8.33vh;
+    min-width: 8.33vh;
 }
 
 div.keyboard_key#keyboard_spacebar {
@@ -156,16 +155,16 @@ div.keyboard_key#keyboard_spacebar {
 div.keyboard_row#row_1 > div.keyboard_enter {
     border: 0.19vh solid rgba(var(--color_r), var(--color_g), var(--color_b), 0.5);
     border-bottom-right-radius: 0vh;
-    width: 8.4vh;
-    min-width: 8.4vh;
+    width: 9.72vh;
+    min-width: 9.72vh;
 }
 
 div.keyboard_row#row_2 > div.keyboard_enter {
     border: 0.19vh solid rgba(var(--color_r), var(--color_g), var(--color_b), 0.5);
     border-top-left-radius: 0vh;
     border-top: 0.3vh solid var(--color_light_black);
-    width: 6.8vh;
-    min-width: 6.8vh;
+    width: 7.78vh;
+    min-width: 7.78vh;
     margin-top: 0vh;
     height: 6.389vh;
     top: -0.37vh;
@@ -177,9 +176,8 @@ div.keyboard_row#row_2 > div.keyboard_enter:active, div.keyboard_row#row_2 > div
 }
 
 div.keyboard_key#keyboard_spacebar {
-    width: 34vh;
-    min-width: 34vh;
-    max-width: 22vw;
+    width: 47.68vh;
+    min-width: 47.68vh;
     height: 3.52vh;
 }
 

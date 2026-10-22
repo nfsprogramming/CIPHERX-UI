@@ -12,8 +12,9 @@ section#boot_screen {
     font-size: 1.4vh;
     text-align: left;
     display: flex;
-    align-items: flex-end;
-    justify-content: flex-start;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
 }
 
 section#boot_screen.center {
@@ -112,4 +113,124 @@ section#boot_screen h1.glitch::after {
         transform: none !important;
     }
 }
+
+/* ========================================================
+   NFS BRANDED CYBER BOOTLOADER STYLING
+   ======================================================== */
+
+.nfs-boot-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.8vh;
+    max-width: 75vw;
+    z-index: 10000000;
+    text-align: center;
+}
+
+.nfs-boot-emblem {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6vw;
+    padding: 0.5vh 1.4vw;
+    background: rgba(var(--color_r), var(--color_g), var(--color_b), 0.1);
+    border: 0.12vh solid rgba(var(--color_r), var(--color_g), var(--color_b), 0.5);
+    box-shadow: 0 0 1.2vh rgba(var(--color_r), var(--color_g), var(--color_b), 0.25);
+    border-radius: 0.3vh;
+    font-family: var(--font_mono), monospace;
+    font-size: 1.25vh;
+    font-weight: bold;
+    letter-spacing: 0.15em;
+    color: rgb(var(--color_r), var(--color_g), var(--color_b));
+    text-shadow: 0 0 0.8vh rgba(var(--color_r), var(--color_g), var(--color_b), 0.7);
+    animation: nfs-emblem-glow 2s infinite alternate;
+}
+
+@keyframes nfs-emblem-glow {
+    from { box-shadow: 0 0 0.8vh rgba(var(--color_r), var(--color_g), var(--color_b), 0.2); }
+    to { box-shadow: 0 0 1.8vh rgba(var(--color_r), var(--color_g), var(--color_b), 0.5); }
+}
+
+.nfs-boot-bolt {
+    font-size: 1.6vh;
+    color: #ffaa00;
+    text-shadow: 0 0 1vh #ffaa00;
+}
+
+.nfs-boot-meta-deck {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.2vw;
+    flex-wrap: wrap;
+    font-family: var(--font_mono), monospace;
+    font-size: 1.1vh;
+    letter-spacing: 0.08em;
+}
+
+.nfs-boot-tag {
+    padding: 0.3vh 0.8vw;
+    background: rgba(13, 17, 23, 0.75);
+    border: 0.08vh solid rgba(var(--color_r), var(--color_g), var(--color_b), 0.35);
+    color: #8b949e;
+}
+
+.nfs-boot-tag strong {
+    color: #ffffff;
+}
+
+.nfs-boot-clearance {
+    padding: 0.3vh 0.8vw;
+    background: rgba(var(--color_r), var(--color_g), var(--color_b), 0.15);
+    border: 0.08vh solid rgb(var(--color_r), var(--color_g), var(--color_b));
+    color: rgb(var(--color_r), var(--color_g), var(--color_b));
+    font-weight: bold;
+}
+
+.nfs-boot-meter {
+    width: 38vw;
+    height: 0.55vh;
+    background: rgba(255, 255, 255, 0.08);
+    border: 0.1vh solid rgba(var(--color_r), var(--color_g), var(--color_b), 0.4);
+    box-shadow: 0 0 0.8vh rgba(var(--color_r), var(--color_g), var(--color_b), 0.2);
+    border-radius: 0.2vh;
+    position: relative;
+    overflow: hidden;
+}
+
+.nfs-boot-meter-bar {
+    width: 0%;
+    height: 100%;
+    background: rgb(var(--color_r), var(--color_g), var(--color_b));
+    box-shadow: 0 0 1.2vh rgb(var(--color_r), var(--color_g), var(--color_b));
+    animation: nfs-boot-progress-anim 1.8s cubic-bezier(0.1, 0.7, 0.1, 1) forwards;
+}
+
+@keyframes nfs-boot-progress-anim {
+    0% { width: 0%; }
+    40% { width: 45%; }
+    70% { width: 78%; }
+    100% { width: 100%; }
+}
+
+.nfs-boot-handshake {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5vw;
+    font-family: var(--font_mono), monospace;
+    font-size: 1.15vh;
+    letter-spacing: 0.1em;
+    color: #ffffff;
+}
+
+.nfs-boot-dot {
+    width: 0.8vh;
+    height: 0.8vh;
+    border-radius: 50%;
+    background: #3fb950;
+    box-shadow: 0 0 0.8vh #3fb950;
+    animation: nfs-pulse 1.2s infinite;
+}
+
 

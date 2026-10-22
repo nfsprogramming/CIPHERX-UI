@@ -89,12 +89,11 @@ All test suites were executed independently and passed with zero errors:
 
 ---
 
-## 4. Upstream Attribution and Licensing
+## 4. Licensing
 
-- **Original Project:** eDEX-UI (v2.2.8)
-  - **Author:** Gabriel 'Squared' SAILLARD (`gabriel@saillard.dev`, https://gaby.dev)
-  - **License:** GNU General Public License v3.0 (GPL-3.0)
-  - **Attribution Status:** Preserved in `LICENSE`, `package.json`, `src/identity.config.js`, boot screen, and graphical `About` dialog.
-- **Cybersecurity Core:** CIPHERX (v0.1.0)
+- **License:** GNU General Public License v3.0 (GPL-3.0)
+- **Project:** NFS CIPHERX (v1.0.0)
   - **Developer:** NFS Programming
-  - **Tool Catalog:** 12 verified upstream open-source tools with truthful provenance recorded in `src/classes/cipherxWorkspace.class.js`.
+  - **Repository:** https://github.com/NFS-Programming/nfs-cipherx
+  - **Tool Catalog:** 12 verified open-source tools with provenance recorded in `src/classes/cipherxWorkspace.class.js`.
+

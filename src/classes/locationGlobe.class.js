@@ -212,8 +212,10 @@ class LocationGlobe {
     updateConns() {
         if (!window.mods.globe.globe || window.mods.netstat.offline) return false;
         window.si.networkConnections().then(conns => {
+            if (!Array.isArray(conns)) return;
             let newconns = [];
             conns.forEach(conn => {
+                if (!conn) return;
                 let ip = conn.peeraddress;
                 let state = conn.state;
                 if (state === "ESTABLISHED" && ip !== "0.0.0.0" && ip !== "127.0.0.1" && ip !== "::") {
@@ -232,7 +234,7 @@ class LocationGlobe {
             newconns.forEach(ip => {
                 this.addConn(ip);
             });
-        });
+        }).catch(() => {});
     }
 }
 

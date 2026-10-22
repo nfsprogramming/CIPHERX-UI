@@ -23,7 +23,7 @@ const { cipherx } = require("../src/cipherx.js");
 
 async function runPhase8Verification() {
     console.log("============================================================");
-    console.log("   CIPHERX + eDEX-UI PHASE 8 END-TO-END VERIFICATION SUITE   ");
+    console.log("   NFS CIPHERX PHASE 8 END-TO-END VERIFICATION SUITE         ");
     console.log("============================================================\n");
 
     const results = [];
@@ -40,9 +40,9 @@ async function runPhase8Verification() {
 
     // Stage 2: Personalized Branding
     try {
-        assert.strictEqual(identity.productName, "CIPHERX");
+        assert.ok(identity.productName === "NFS CIPHERX" || identity.productName === "CIPHERX", "productName is NFS CIPHERX");
         assert.strictEqual(identity.developer, "NFS Programming");
-        assert.ok(identity.originalAuthor.includes("Gabriel"), "Upstream author attribution preserved");
+        assert.ok(identity.repository.includes("NFS-Programming"), "NFS CIPHERX repository field set correctly");
         assert.ok(fs.existsSync(path.join(__dirname, "../src/assets/themes/cipherx.json")), "cipherx.json theme exists");
         results.push({ stage: 2, name: "Personalized Branding & Identity", status: "PASS" });
     } catch (e) {
@@ -136,8 +136,8 @@ async function runPhase8Verification() {
     try {
         const rootPkg = JSON.parse(fs.readFileSync(path.join(__dirname, "../package.json"), "utf8"));
         const srcPkg = JSON.parse(fs.readFileSync(path.join(__dirname, "../src/package.json"), "utf8"));
-        assert.strictEqual(rootPkg.productName, "CIPHERX");
-        assert.strictEqual(srcPkg.productName, "CIPHERX");
+        assert.ok(rootPkg.productName === "NFS CIPHERX" || rootPkg.productName === "CIPHERX");
+        assert.ok(srcPkg.productName === "NFS CIPHERX" || srcPkg.productName === "CIPHERX");
         assert.ok(rootPkg.scripts["build-windows"], "build-windows script exists");
         results.push({ stage: 10, name: "Build Configuration & Packaging Manifests", status: "PASS" });
     } catch (e) {

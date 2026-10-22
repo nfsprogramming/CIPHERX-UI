@@ -1,0 +1,256 @@
+/* ==========================================================================
+   CIPHERX FIREWALL SHIELD — CINEMATIC MOCK TRACE (auto-playing animation)
+   Focal hierarchy: dominant globe core at center, mid-ground traffic wall,
+   faint deep-space layers. Everything non-primary stays pushed back.
+   ========================================================================== */
+
+.modal_popup.custom > h1 {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 2.6vh;
+    margin-bottom: 1vh;
+    border-bottom: 0.15vh solid rgba(var(--color_r), var(--color_g), var(--color_b), 0.4);
+    padding-bottom: 0.8vh;
+    letter-spacing: 0.15em;
+    color: rgb(var(--color_r), var(--color_g), var(--color_b));
+    flex-shrink: 0;
+}
+
+.modal_popup.custom > h1 .fw-badge {
+    font-size: 1.4vh;
+    letter-spacing: 0.05em;
+    background: rgba(var(--color_r), var(--color_g), var(--color_b), 0.15);
+    border: 0.1vh solid rgba(var(--color_r), var(--color_g), var(--color_b), 0.6);
+    padding: 0.3vh 0.8vh;
+    border-radius: 0.2vh;
+}
+
+#modal_firewall_sim {
+    min-width: 88vw !important;
+    max-width: 93vw !important;
+    min-height: 76vh !important;
+    max-height: 87vh !important;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    padding: 0.8vh 1.2vh;
+    background: var(--color_black) !important;
+    border: 0.2vh solid rgb(var(--color_r), var(--color_g), var(--color_b));
+    overflow: hidden;
+    position: relative;
+}
+
+/* Canvas owns the whole interior; HUD floats above it */
+.fw-stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.fw-stage canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* ---- HUD overlays ------------------------------------------------------ */
+.fw-hud {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 1vh 1.2vw;
+}
+
+.fw-hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1vw;
+}
+
+.fw-hud-corner {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15vh;
+}
+
+.fw-hud-corner .lab {
+    margin: 0;
+    font-size: 1.05vh;
+    letter-spacing: 0.22em;
+    opacity: 0.42;
+}
+
+.fw-hud-corner .big {
+    margin: 0;
+    font-size: 2.2vh;
+    font-weight: bold;
+    letter-spacing: 0.1em;
+    color: rgb(var(--color_r), var(--color_g), var(--color_b));
+    text-shadow: 0 0 10px rgba(var(--color_r), var(--color_g), var(--color_b), 0.45);
+}
+
+.fw-hud-corner .big.blood {
+    color: rgba(255, 87, 87, 0.95);
+    text-shadow: 0 0 10px rgba(255, 87, 87, 0.45);
+}
+
+.fw-hud-corner .sub {
+    margin: 0;
+    font-size: 1.1vh;
+    letter-spacing: 0.12em;
+    opacity: 0.6;
+}
+
+.fw-hud-corner .sub .ok {
+    color: rgb(var(--color_r), var(--color_g), var(--color_b));
+}
+
+.fw-hud-corner .sub .bad {
+    color: rgba(255, 87, 87, 0.95);
+}
+
+/* Status line pulses while trace runs */
+.fw-armed-active {
+    animation: fw-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes fw-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+}
+
+/* ---- Left stats block -------------------------------------------------- */
+.fw-stats {
+    position: absolute;
+    left: 1.2vw;
+    top: 11vh;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9vh;
+    pointer-events: none;
+}
+
+.fw-stat {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6vw;
+}
+
+.fw-stat .k {
+    font-size: 1vh;
+    letter-spacing: 0.18em;
+    opacity: 0.42;
+    width: 7.5vw;
+    text-align: right;
+}
+
+.fw-stat .v {
+    font-size: 1.35vh;
+    font-weight: bold;
+    letter-spacing: 0.06em;
+    color: rgb(var(--color_r), var(--color_g), var(--color_b));
+    min-width: 5vw;
+}
+
+.fw-stat .v.blood { color: rgba(255, 87, 87, 0.95); }
+
+/* ---- Right meter cluster ---------------------------------------------- */
+.fw-meters {
+    position: absolute;
+    right: 1.2vw;
+    top: 11vh;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.9vh;
+    pointer-events: none;
+}
+
+.fw-meter {
+    width: 11vw;
+    height: 1.1vh;
+    background: rgba(255, 255, 255, 0.07);
+    border: 0.1vh solid rgba(var(--color_r), var(--color_g), var(--color_b), 0.5);
+    position: relative;
+    overflow: hidden;
+}
+
+.fw-meter .fill {
+    position: absolute;
+    inset: 0.15vh auto 0.15vh 0.15vh;
+    width: 30%;
+    background: linear-gradient(90deg, rgb(var(--color_r), var(--color_g), var(--color_b)), rgba(255, 87, 87, 0.9));
+    transition: width 0.6s ease-out;
+}
+
+.fw-meter-lab {
+    font-size: 0.98vh;
+    letter-spacing: 0.18em;
+    opacity: 0.42;
+}
+
+.fw-clock {
+    font-size: 1.25vh;
+    letter-spacing: 0.12em;
+    color: rgb(var(--color_r), var(--color_g), var(--color_b));
+}
+
+/* ---- Scan alert edge flash -------------------------------------------- */
+#fw-alert {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    box-shadow: inset 0 0 9vh rgba(255, 87, 87, 0.55);
+    transition: opacity 0.25s ease-out;
+}
+
+#fw-alert.on {
+    opacity: 1;
+}
+
+/* ---- Bottom subtitles (cinematic log) ---------------------------------- */
+.fw-hud-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1vw;
+}
+
+.fw-tag {
+    margin: 0;
+    font-size: 1.05vh;
+    letter-spacing: 0.2em;
+    opacity: 0.4;
+}
+
+.fw-sub {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.25vh;
+    max-width: 46vw;
+}
+
+.fw-sub-line {
+    font-size: 1.2vh;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.72);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fw-sub-line.latest { opacity: 1; }
+.fw-sub-line.older { opacity: 0.45; }
+
+.fw-sub-line.blood { color: rgba(255, 87, 87, 0.95); }
+.fw-sub-line.ok { color: rgb(var(--color_r), var(--color_g), var(--color_b)); }
+.fw-sub-line.warn { color: rgba(255, 209, 102, 0.9); }

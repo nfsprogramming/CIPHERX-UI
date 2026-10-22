@@ -9,6 +9,7 @@ if (cluster.isMaster) {
     // See #904
     const numCPUs = (osCPUs > 7) ? 7 : osCPUs;
 
+    const nativeSysInfo = (process.platform === "win32") ? require("./nativeSysInfo") : null;
     const si = require("systeminformation");
 
     cluster.setupMaster({
@@ -43,6 +44,17 @@ if (cluster.isMaster) {
 
     var queue = {};
     ipc.on("systeminformation-call", (e, type, id, ...args) => {
+        if (nativeSysInfo && typeof nativeSysInfo[type] === "function") {
+            nativeSysInfo[type](...args).then(res => {
+                if (e.sender && !e.sender.isDestroyed()) {
+                    e.sender.send("systeminformation-reply-"+id, res);
+                }
+            }).catch(err => {
+                signale.warn(`Native system information error on ${type}:`, err);
+            });
+            return;
+        }
+
         if (!si[type]) {
             signale.warn("Illegal request for systeminformation");
             return;
@@ -50,8 +62,12 @@ if (cluster.isMaster) {
 
         if (args.length > 1 || workers.length <= 0) {
             si[type](...args).then(res => {
-                if (e.sender) {
+                if (e.sender && !e.sender.isDestroyed()) {
                     e.sender.send("systeminformation-reply-"+id, res);
+                }
+            }).catch(() => {
+                if (e.sender && !e.sender.isDestroyed()) {
+                    e.sender.send("systeminformation-reply-"+id, null);
                 }
             });
         } else {
@@ -73,16 +89,27 @@ if (cluster.isMaster) {
     });
 } else if (cluster.isWorker) {
     const signale = require("signale");
+    const nativeSysInfo = (process.platform === "win32") ? require("./nativeSysInfo") : null;
     const si = require("systeminformation");
 
     signale.info("Multithread worker started at "+process.pid);
 
     process.on("message", msg => {
         msg = JSON.parse(msg);
-        si[msg.type](msg.arg).then(res => {
+        const provider = (nativeSysInfo && typeof nativeSysInfo[msg.type] === "function") ? nativeSysInfo : si;
+        if (typeof provider[msg.type] !== "function") {
+            process.send(JSON.stringify({ id: msg.id, res: null }));
+            return;
+        }
+        provider[msg.type](msg.arg).then(res => {
             process.send(JSON.stringify({
                 id: msg.id,
                 res
+            }));
+        }).catch(() => {
+            process.send(JSON.stringify({
+                id: msg.id,
+                res: null
             }));
         });
     });
