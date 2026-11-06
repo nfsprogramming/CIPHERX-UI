@@ -1,0 +1,45 @@
+{
+    "colors": {
+        "r": 0,
+        "g": 212,
+        "b": 212,
+        "black": "#090c10",
+        "light_black": "#0d1117",
+        "grey": "#1c2430",
+        "red": "#f85149",
+        "green": "#3fb950",
+        "yellow": "#d29922",
+        "blue": "#58a6ff",
+        "magenta": "#bc8cff",
+        "cyan": "#00d4d4",
+        "white": "#c9d1d9",
+        "brightBlack": "#484f58",
+        "brightRed": "#ff7b72",
+        "brightGreen": "#56d364",
+        "brightYellow": "#e3b341",
+        "brightBlue": "#79c0ff",
+        "brightMagenta": "#d2a8ff",
+        "brightCyan": "#56e3ed",
+        "brightWhite": "#f0f6fc"
+    },
+    "cssvars": {
+        "font_main": "United Sans Medium",
+        "font_main_light": "United Sans Light"
+    },
+    "terminal": {
+        "fontFamily": "Fira Code",
+        "cursorStyle": "block",
+        "foreground": "#d2e3e8",
+        "background": "#090c10",
+        "cursor": "#00d4d4",
+        "cursorAccent": "#090c10",
+        "selection": "rgba(0, 212, 212, 0.28)"
+    },
+    "globe": {
+        "base": "#05070a",
+        "marker": "#00d4d4",
+        "pin": "#3fb950",
+        "satellite": "#58a6ff"
+    },
+    "injectCSS": "body { background-color: #06080b !important; } ::-webkit-scrollbar { width: 6px; height: 6px; } ::-webkit-scrollbar-track { background: #090c10; } ::-webkit-scrollbar-thumb { background: rgba(0, 212, 212, 0.3); border-radius: 3px; } ::-webkit-scrollbar-thumb:hover { background: rgba(0, 212, 212, 0.6); } ul#main_shell_tabs > li.active { border-bottom: 2px solid #00d4d4 !important; background: rgba(0, 212, 212, 0.08) !important; color: #56e3ed !important; } .modal { border: 1px solid rgba(0, 212, 212, 0.35) !important; box-shadow: 0 0 25px rgba(0, 0, 0, 0.8), 0 0 15px rgba(0, 212, 212, 0.15) !important; }"
+}

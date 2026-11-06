@@ -1,0 +1,69 @@
+# Dependency directories
+node_modules/
+jspm_packages/
+src/node_modules/
+
+# Build artifacts & distribution
+/dist/
+/prebuild-src/
+/build/
+/out/
+/bin/
+*.bundle
+*.asar
+
+# Logs & debugging
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# Runtime data & PID files
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# Test coverage
+coverage/
+.nyc_output/
+*.lcov
+lib-cov/
+
+# Environment variables and credentials (NEVER commit secrets)
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.keystore
+*.jks
+
+# IDEs and Editors
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*.sublime-project
+*.sublime-workspace
+
+# Operating System files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# Caches
+.npm/
+.eslintcache
+.node_repl_history
+.cache/

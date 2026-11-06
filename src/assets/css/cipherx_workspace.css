@@ -1,0 +1,417 @@
+/* ==========================================================================
+   CIPHERX CYBERSECURITY WORKSPACE STYLES
+   ========================================================================== */
+
+#modal_cipherx_workspace {
+    min-width: 82vw !important;
+    max-width: 88vw !important;
+    min-height: 72vh !important;
+    max-height: 82vh !important;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    padding: 1.5vh 2vh;
+    background: var(--color_black) !important;
+    border: 0.2vh solid rgb(var(--color_r), var(--color_g), var(--color_b));
+    overflow: hidden;
+}
+
+#modal_cipherx_workspace > h1 {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 2.6vh;
+    margin-bottom: 1vh;
+    border-bottom: 0.15vh solid rgba(var(--color_r), var(--color_g), var(--color_b), 0.4);
+    padding-bottom: 0.8vh;
+    letter-spacing: 0.15em;
+    color: rgb(var(--color_r), var(--color_g), var(--color_b));
+}
+
+#modal_cipherx_workspace > h1 .cxw-badge {
+    font-size: 1.4vh;
+    letter-spacing: 0.05em;
+    background: rgba(var(--color_r), var(--color_g), var(--color_b), 0.15);
+    border: 0.1vh solid rgba(var(--color_r), var(--color_g), var(--color_b), 0.6);
+    padding: 0.3vh 0.8vh;
+    border-radius: 0.2vh;
+}
+
+/* Nav bar tabs */
+.cxw-tabs {
+    display: flex;
+    gap: 0.8vw;
+    margin-bottom: 1.2vh;
+}
+
+.cxw-tab-btn {
+    background: var(--color_light_black);
+    border: 0.15vh solid rgba(var(--color_r), var(--color_g), var(--color_b), 0.4);
+    color: rgba(var(--color_r), var(--color_g), var(--color_b), 0.8);
+    font-family: var(--font_main);
+    font-size: 1.5vh;
+    font-weight: bold;
+    padding: 0.6vh 1.4vw;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.cxw-tab-btn:hover {
+    background: rgba(var(--color_r), var(--color_g), var(--color_b), 0.2);
+    color: #ffffff;
+}
+
+.cxw-tab-btn.active {
+    background: rgb(var(--color_r), var(--color_g), var(--color_b));
+    color: var(--color_black);
+    border-color: rgb(var(--color_r), var(--color_g), var(--color_b));
+    box-shadow: 0 0 10px rgba(var(--color_r), var(--color_g), var(--color_b), 0.4);
+}
+
+/* Tab Panels */
+.cxw-view {
+    display: none;
+    flex: 1;
+    overflow: hidden;
+}
+
+.cxw-view.active {
+    display: flex;
+}
+
+/* --- Catalog View --- */
+.cxw-catalog-container {
+    display: flex;
+    width: 100%;
+    height: 56vh;
+    gap: 1.5vw;
+}
+
+.cxw-catalog-left {
+    width: 44%;
+    display: flex;
+    flex-direction: column;
+    gap: 1vh;
+    border-right: 0.15vh solid rgba(var(--color_r), var(--color_g), var(--color_b), 0.25);
+    padding-right: 1.2vw;
+}
+
+.cxw-search-box {
+    display: flex;
+    gap: 0.5vw;
+}
+
+.cxw-search-box input {
+    flex: 1;
+    background: var(--color_light_black);
+    border: 0.15vh solid rgba(var(--color_r), var(--color_g), var(--color_b), 0.5);
+    color: #ffffff;
+    font-family: var(--font_mono);
+    font-size: 1.6vh;
+    padding: 0.6vh 0.8vw;
+    outline: none;
+}
+
+.cxw-search-box input:focus {
+    border-color: rgb(var(--color_r), var(--color_g), var(--color_b));
+    box-shadow: 0 0 6px rgba(var(--color_r), var(--color_g), var(--color_b), 0.3);
+}
+
+.cxw-filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4vw;
+}
+
+.cxw-chip {
+    font-size: 1.1vh;
+    padding: 0.3vh 0.6vw;
+    background: rgba(var(--color_r), var(--color_g), var(--color_b), 0.1);
+    border: 0.1vh solid rgba(var(--color_r), var(--color_g), var(--color_b), 0.3);
+    color: rgba(var(--color_r), var(--color_g), var(--color_b), 0.9);
+    cursor: pointer;
+    text-transform: uppercase;
+}
+
+.cxw-chip:hover, .cxw-chip.active {
+    background: rgba(var(--color_r), var(--color_g), var(--color_b), 0.35);
+    border-color: rgb(var(--color_r), var(--color_g), var(--color_b));
+    color: #ffffff;
+}
+
+.cxw-tool-list {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6vh;
+    padding-right: 0.5vw;
+}
+
+.cxw-tool-item {
+    background: rgba(var(--color_r), var(--color_g), var(--color_b), 0.05);
+    border: 0.1vh solid rgba(var(--color_r), var(--color_g), var(--color_b), 0.2);
+    padding: 0.8vh 1vw;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: all 0.15s ease;
+}
+
+.cxw-tool-item:hover {
+    background: rgba(var(--color_r), var(--color_g), var(--color_b), 0.15);
+    border-color: rgba(var(--color_r), var(--color_g), var(--color_b), 0.6);
+}
+
+.cxw-tool-item.selected {
+    background: rgba(var(--color_r), var(--color_g), var(--color_b), 0.25);
+    border-color: rgb(var(--color_r), var(--color_g), var(--color_b));
+    box-shadow: inset 0.3vw 0 0 rgb(var(--color_r), var(--color_g), var(--color_b));
+}
+
+.cxw-tool-item-title {
+    font-size: 1.6vh;
+    font-weight: bold;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 0.5vw;
+}
+
+.cxw-tool-item-title span.tool-id {
+    font-size: 1.2vh;
+    opacity: 0.6;
+    font-family: var(--font_mono);
+}
+
+.cxw-tool-item-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5vw;
+}
+
+/* Status badges */
+.cxw-status-badge {
+    font-size: 1.1vh;
+    font-weight: bold;
+    padding: 0.25vh 0.6vw;
+    border-radius: 0.2vh;
+    text-transform: uppercase;
+}
+
+.cxw-status-badge.ready {
+    background: rgba(0, 212, 212, 0.2);
+    border: 0.1vh solid #00d4d4;
+    color: #00ffff;
+}
+
+.cxw-status-badge.limited {
+    background: rgba(255, 187, 0, 0.2);
+    border: 0.1vh solid #ffbb00;
+    color: #ffbb00;
+}
+
+.cxw-status-badge.unsupported {
+    background: rgba(255, 68, 68, 0.2);
+    border: 0.1vh solid #ff4444;
+    color: #ff6666;
+}
+
+/* Right Detail Column */
+.cxw-catalog-right {
+    width: 56%;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding-right: 0.5vw;
+    gap: 1.2vh;
+}
+
+.cxw-detail-header {
+    border-bottom: 0.15vh solid rgba(var(--color_r), var(--color_g), var(--color_b), 0.25);
+    padding-bottom: 1vh;
+}
+
+.cxw-detail-title {
+    font-size: 2.2vh;
+    font-weight: bold;
+    color: rgb(var(--color_r), var(--color_g), var(--color_b));
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.cxw-detail-desc {
+    font-size: 1.45vh;
+    line-height: 1.4;
+    color: #d0d7de;
+    margin: 0.8vh 0;
+}
+
+.cxw-detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.8vh 1vw;
+    background: rgba(var(--color_r), var(--color_g), var(--color_b), 0.05);
+    border: 0.1vh solid rgba(var(--color_r), var(--color_g), var(--color_b), 0.2);
+    padding: 1vh 1vw;
+    font-size: 1.35vh;
+}
+
+.cxw-grid-row strong {
+    color: rgb(var(--color_r), var(--color_g), var(--color_b));
+    margin-right: 0.4vw;
+}
+
+.cxw-actions-deck {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8vw;
+    margin-top: 1vh;
+}
+
+.cxw-action-btn {
+    background: rgba(var(--color_r), var(--color_g), var(--color_b), 0.15);
+    border: 0.15vh solid rgb(var(--color_r), var(--color_g), var(--color_b));
+    color: #ffffff;
+    font-family: var(--font_main);
+    font-size: 1.4vh;
+    font-weight: bold;
+    padding: 0.7vh 1.2vw;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.cxw-action-btn:hover {
+    background: rgb(var(--color_r), var(--color_g), var(--color_b));
+    color: var(--color_black);
+    box-shadow: 0 0 10px rgba(var(--color_r), var(--color_g), var(--color_b), 0.4);
+}
+
+.cxw-action-btn.secondary {
+    background: transparent;
+    border-color: rgba(var(--color_r), var(--color_g), var(--color_b), 0.5);
+    color: rgba(var(--color_r), var(--color_g), var(--color_b), 0.9);
+}
+
+.cxw-action-btn.secondary:hover {
+    background: rgba(var(--color_r), var(--color_g), var(--color_b), 0.25);
+    color: #ffffff;
+}
+
+/* Plan Preview Card */
+.cxw-plan-card {
+    background: var(--color_light_black);
+    border: 0.15vh dashed rgba(var(--color_r), var(--color_g), var(--color_b), 0.4);
+    padding: 1vh 1vw;
+    font-family: var(--font_mono);
+    font-size: 1.3vh;
+    margin-top: 1vh;
+}
+
+.cxw-plan-card h4 {
+    margin: 0 0 0.5vh 0;
+    color: rgb(var(--color_r), var(--color_g), var(--color_b));
+}
+
+.cxw-plan-card ol {
+    margin: 0;
+    padding-left: 1.2vw;
+}
+
+/* --- Diagnostics View --- */
+.cxw-diagnostics-container {
+    width: 100%;
+    height: 56vh;
+    display: flex;
+    flex-direction: column;
+    gap: 1.2vh;
+}
+
+.cxw-summary-bar {
+    display: flex;
+    gap: 1.5vw;
+    background: rgba(var(--color_r), var(--color_g), var(--color_b), 0.08);
+    border: 0.1vh solid rgba(var(--color_r), var(--color_g), var(--color_b), 0.3);
+    padding: 0.8vh 1vw;
+    font-size: 1.5vh;
+    align-items: center;
+}
+
+.cxw-summary-item {
+    font-weight: bold;
+}
+
+.cxw-summary-item.pass { color: #00ffff; }
+.cxw-summary-item.warn { color: #ffbb00; }
+.cxw-summary-item.fail { color: #ff6666; }
+
+.cxw-diag-list {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5vh;
+}
+
+.cxw-diag-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--color_light_black);
+    border: 0.1vh solid rgba(var(--color_r), var(--color_g), var(--color_b), 0.2);
+    padding: 0.7vh 1vw;
+    font-size: 1.35vh;
+}
+
+.cxw-diag-label {
+    font-weight: bold;
+    color: #ffffff;
+}
+
+.cxw-diag-detail {
+    font-size: 1.2vh;
+    color: #8b949e;
+    margin-left: 0.8vw;
+    font-family: var(--font_mono);
+}
+
+/* --- Environment View --- */
+.cxw-env-container {
+    width: 100%;
+    height: 56vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5vh;
+    font-size: 1.4vh;
+}
+
+.cxw-env-section {
+    background: rgba(var(--color_r), var(--color_g), var(--color_b), 0.05);
+    border: 0.1vh solid rgba(var(--color_r), var(--color_g), var(--color_b), 0.3);
+    padding: 1.2vh 1.2vw;
+}
+
+.cxw-env-section h3 {
+    margin: 0 0 0.8vh 0;
+    color: rgb(var(--color_r), var(--color_g), var(--color_b));
+    font-size: 1.7vh;
+}
+
+/* Header quick tab button */
+#shell_tab_cipherx {
+    cursor: pointer;
+    background: rgba(0, 212, 212, 0.15) !important;
+    border-left: 0.2vh solid #00d4d4 !important;
+    border-right: 0.2vh solid #00d4d4 !important;
+    font-weight: bold;
+    color: #00ffff !important;
+    max-width: 16%;
+}
+
+#shell_tab_cipherx:hover {
+    background: rgba(0, 212, 212, 0.35) !important;
+    color: #ffffff !important;
+}

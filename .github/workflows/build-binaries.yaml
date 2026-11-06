@@ -1,0 +1,82 @@
+name: Build packaged binaries
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Cache node modules
+      uses: actions/cache@v4
+      env:
+        cache-name: cache-node-modules
+      with:
+        path: ~/.npm
+        key: ${{ runner.os }}-build-${{ env.cache-name }}-${{ hashFiles('**/package-lock.json') }}
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 18
+    - name: Install build deps
+      run: |
+        npm install --ignore-scripts
+        cd src && npm install --ignore-scripts && cd ..
+    - name: Run prebuild script
+      run: npm run prebuild-linux
+    - name: Build for Linux x64
+      run: ./node_modules/.bin/electron-builder build -l --x64
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    - uses: actions/upload-artifact@v4
+      with:
+        name: Linux-AppImage
+        path: dist/*.AppImage
+        if-no-files-found: warn
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 18
+        cache: 'npm'
+    - name: Install build deps
+      run: |
+        npm install --ignore-scripts
+        cd src && npm install --ignore-scripts && cd ..
+    - name: Build for Windows x64
+      run: npm run build-windows
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    - uses: actions/upload-artifact@v4
+      with:
+        name: Windows-Installer
+        path: dist/*.exe
+        if-no-files-found: warn
+
+  build-darwin:
+    runs-on: macos-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 18
+        cache: 'npm'
+    - name: Install build deps
+      run: |
+        npm install --ignore-scripts
+        cd src && npm install --ignore-scripts && cd ..
+    - name: Build for macOS
+      run: npm run build-darwin
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    - uses: actions/upload-artifact@v4
+      with:
+        name: MacOS-Image
+        path: dist/*.dmg
+        if-no-files-found: warn

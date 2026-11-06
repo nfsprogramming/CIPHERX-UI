@@ -1,0 +1,53 @@
+Welcome to NFS CIPHERX Cybersecurity Workbench!
+[NFS_BIOS] Initializing Secure Boot Sequence v2.6.4...
+[NFS_AUTH] Operator Identity: NFS (NFS Photographer / NFS Programming)
+[NFS_CLEARANCE] Level 5 Root Security Clearance Verified
+vm_page_bootstrap: 987323 free pages and 53061 wired pages
+kext submap [0xffffff7f8072e000 - 0xffffff8000000000], kernel text [0xffffff8000200000 - 0xffffff800072e000]
+zone leak detection enabled
+standard timeslicing quantum is 10000 us
+TSC Deadline Timer supported and enabled
+ACER_PREDATOR_PLATFORM: Hardware Model Acer Predator Helios PHN16-72
+NFS_CPU_PROBE: Intel(R) Core(TM) i7-14700HX (20 Cores / 28 Threads) Online
+NFS_GPU_PROBE: NVIDIA(R) GeForce RTX(TM) Discrete Accelerator Ready
+NFS_RAM_PROBE: 16 GB High-Speed DDR5 Memory Initialized
+calling mpo_policy_init for NFSSafetyNet
+Security policy loaded: Safe sandbox for Rollback (NFSSafetyNet)
+calling mpo_policy_init for CIPHERX_Sandbox
+Security policy loaded: Non-Root Seatbelt Security policy (CIPHERX)
+calling mpo_policy_init for Quarantine
+Security policy loaded: Advanced Threat Quarantine policy
+CIPHERX Framework successfully initialized
+using 16384 buffer headers and 10240 cluster IO buffer headers
+IOAPIC: Version 0x20 Vectors 64:87
+ACPI: System State [S0 S3 S4 S5] (S3)
+PFM64 0xf10000000, 0xf0000000
+[ PCI configuration begin ]
+NFS_PowerManagement: Turbo Ratios 0046
+NFS_PowerManagement: High-Performance profile engaged
+console relocated to 0xf10000000
+PCI configuration changed (bridge=16 device=4 cardbus=0)
+[ PCI configuration end, bridges 12 devices 16 ]
+mbinit: done [64 MB total pool size, (42/21) split]
+com.nfs.cipherx.CoreSubsystem kmod start
+com.nfs.cipherx.TerminalEngine kmod start
+com.nfs.cipherx.SecurityRegistry load succeeded (12 Real Security Tools)
+com.nfs.cipherx.WSLAdapter load succeeded (WSL2 Ubuntu Subsystem Ready)
+CIPHERX_PowerManagementClient: ready
+WiFi Controller: 802.11ax Wi-Fi 6 Adapter Online
+rooting via boot-uuid from /chosen: F5670083-AC74-33D3-8361-AC1977EE4AA2
+Waiting on IOProvider: IOResources [match: boot-uuid-media]
+IOProviderClass matched: IOResources validated
+Got boot device = IOService:/NFSSystemExpert/NVMe0@0/CIPHERX_SSD/
+NFS NVMe High-Speed Solid State Drive Media Partition Scheme
+Kernel LP64 subsystem active
+DSMOS has arrived
+NFS_OPERATOR_HANDSHAKE: Operator NFS authenticated
+CIPHERX_SECURITY_CORE: Sandboxed non-root policy active
+WSL2_DAEMON: Ubuntu Linux virtual subsystem attached
+TERMINAL_PTY: ConPTY / WebSocket multiplexer listening on port 3000
+UI_SHELL: Augmented-UI Cyan Sci-Fi Desktop Matrix loading
+NFS_IDENTITY_MATRIX: Operator Welcome Protocol verified
+
+
+Boot Complete
